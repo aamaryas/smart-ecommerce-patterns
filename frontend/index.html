@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaTech Store</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div>
+                <p class="eyebrow">Hardware &amp; Peripherals</p>
+                <h1>NovaTech Store</h1>
+            </div>
+            <nav class="header-nav" aria-label="Primary Navigation">
+                <div id="auth-user-pill" class="user-pill" hidden>
+                    <span id="auth-user-label"></span>
+                    <button type="button" id="logout-btn" class="btn-link">Sign Out</button>
+                </div>
+                <button type="button" id="open-auth-btn" class="btn-secondary">Sign In / Register</button>
+                <a href="/admin.html" class="btn-secondary nav-link">Admin Portal</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Customer Account Bar -->
+        <section id="auth-panel" class="card auth-card" aria-labelledby="auth-heading">
+            <div class="section-header section-header-between">
+                <div class="section-title-group">
+                    <span class="step-num">Account</span>
+                    <h2 id="auth-heading">Customer Sign In or Registration</h2>
+                </div>
+                <div class="auth-tabs" role="tablist">
+                    <button type="button" id="tab-register" class="tab-btn is-active" role="tab" aria-selected="true">Register</button>
+                    <button type="button" id="tab-login" class="tab-btn" role="tab" aria-selected="false">Sign In</button>
+                </div>
+            </div>
+
+            <form id="register-form" class="auth-form">
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Full Name</span>
+                        <input type="text" id="reg-name" placeholder="Omar Hassan" required>
+                    </label>
+                    <label class="field">
+                        <span>Email Address</span>
+                        <input type="email" id="reg-email" placeholder="omar@example.com" required>
+                    </label>
+                    <label class="field">
+                        <span>Password</span>
+                        <input type="password" id="reg-password" placeholder="Minimum 4 characters" required>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Create Account</button>
+                </div>
+            </form>
+
+            <form id="login-form" class="auth-form" hidden>
+                <div class="form-grid form-grid-2">
+                    <label class="field">
+                        <span>Email Address</span>
+                        <input type="email" id="login-email" placeholder="omar@example.com" required>
+                    </label>
+                    <label class="field">
+                        <span>Password</span>
+                        <input type="password" id="login-password" placeholder="Enter password" required>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Sign In</button>
+                </div>
+            </form>
+
+            <p id="auth-error" class="error-msg" role="alert" hidden></p>
+        </section>
+
+        <div class="layout-grid">
+            <div class="left-column">
+                <!-- Section 1: Catalog & Cart -->
+                <section class="card" aria-labelledby="products-heading">
+                    <div class="section-header">
+                        <span class="step-num">01</span>
+                        <h2 id="products-heading">Products &amp; Cart</h2>
+                    </div>
+                    <div id="product-list" class="product-list">
+                        <p class="muted">Loading catalog...</p>
+                    </div>
+                    <div class="subtotal-bar">
+                        <span>Cart Subtotal</span>
+                        <strong id="cart-subtotal" class="mono">0.00 EGP</strong>
+                    </div>
+                </section>
+
+                <!-- Section 2: Delivery & Protection Services -->
+                <section class="card" aria-labelledby="addons-heading">
+                    <div class="section-header">
+                        <span class="step-num">02</span>
+                        <h2 id="addons-heading">Delivery &amp; Protection Services</h2>
+                    </div>
+                    <div class="option-list">
+                        <label class="option-row">
+                            <input type="checkbox" id="addon-express">
+                            <span class="option-label">Express Shipping</span>
+                            <span class="option-price mono">+50.00 EGP</span>
+                        </label>
+                        <label class="option-row">
+                            <input type="checkbox" id="addon-gift">
+                            <span class="option-label">Gift Wrap</span>
+                            <span class="option-price mono">+30.00 EGP</span>
+                        </label>
+                        <label class="option-row">
+                            <input type="checkbox" id="addon-insurance">
+                            <span class="option-label">Shipping Insurance</span>
+                            <span class="option-price mono">+25.00 EGP</span>
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Section 3: Payment Method -->
+                <section class="card" aria-labelledby="payment-heading">
+                    <div class="section-header">
+                        <span class="step-num">03</span>
+                        <h2 id="payment-heading">Payment Method</h2>
+                    </div>
+                    <div class="option-list">
+                        <label class="option-row">
+                            <input type="radio" name="paymentMethod" value="credit_card" checked>
+                            <span class="option-label">Credit Card</span>
+                            <span class="option-meta">Visa / Mastercard</span>
+                        </label>
+                        <label class="option-row">
+                            <input type="radio" name="paymentMethod" value="vodafone_cash">
+                            <span class="option-label">Vodafone Cash</span>
+                            <span class="option-meta">Mobile Wallet</span>
+                        </label>
+                        <label class="option-row">
+                            <input type="radio" name="paymentMethod" value="cod">
+                            <span class="option-label">Cash on Delivery</span>
+                            <span class="option-meta">Pay at Door</span>
+                        </label>
+                        <label class="option-row">
+                            <input type="radio" name="paymentMethod" value="legacy_bank">
+                            <span class="option-label">Bank Wire Transfer</span>
+                            <span class="option-meta">Direct Settlement</span>
+                        </label>
+                    </div>
+
+                    <div class="checkout-footer">
+                        <div class="total-preview">
+                            <span>Order Total</span>
+                            <strong id="estimated-total" class="mono">0.00 EGP</strong>
+                        </div>
+                        <button type="button" id="checkout-btn" class="btn-primary">Place Order</button>
+                    </div>
+                    <p id="error-msg" class="error-msg" role="alert" hidden></p>
+                </section>
+            </div>
+
+            <!-- Section 4: My Orders & Email Confirmation -->
+            <div class="right-column">
+                <section class="card" aria-labelledby="orders-heading">
+                    <div class="section-header section-header-between">
+                        <div class="section-title-group">
+                            <span class="step-num">04</span>
+                            <h2 id="orders-heading">My Orders</h2>
+                        </div>
+                        <button type="button" id="refresh-orders-btn" class="btn-reset">Refresh</button>
+                    </div>
+
+                    <div id="orders-empty" class="empty-state">
+                        <p>Sign in and place an order to view your live order status and email confirmation details.</p>
+                    </div>
+
+                    <div id="orders-list" class="orders-list" hidden></div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
