@@ -1,0 +1,112 @@
+classDiagram
+    direction TB
+
+    %% ==========================================
+    %% 1. Decorator Pattern (Order Add-Ons)
+    %% ==========================================
+    class IOrder {
+        <<interface>>
+        +getDescription() string*
+        +getCost() double*
+    }
+    class BaseOrder {
+        -description: string
+        -cost: double
+        +BaseOrder(desc: string, cost: double)
+        +getDescription() string
+        +getCost() double
+    }
+    class OrderDecorator {
+        <<abstract>>
+        #wrappedOrder: unique_ptr~IOrder~
+        +OrderDecorator(order: unique_ptr~IOrder~)
+    }
+    class ExpressShipping {
+        +ExpressShipping(order: unique_ptr~IOrder~)
+        +getDescription() string
+        +getCost() double
+    }
+    class GiftWrap {
+        +GiftWrap(order: unique_ptr~IOrder~)
+        +getDescription() string
+        +getCost() double
+    }
+    class Insurance {
+        +Insurance(order: unique_ptr~IOrder~)
+        +getDescription() string
+        +getCost() double
+    }
+
+    IOrder <|.. BaseOrder : implements
+    IOrder <|.. OrderDecorator : implements
+    OrderDecorator o--> "1" IOrder : wraps
+    OrderDecorator <|-- ExpressShipping : extends
+    OrderDecorator <|-- GiftWrap : extends
+    OrderDecorator <|-- Insurance : extends
+
+    %% ==========================================
+    %% 2. Strategy & 3. Adapter Patterns (Payment)
+    %% ==========================================
+    class CheckoutContext {
+        -strategy: unique_ptr~IPaymentStrategy~
+        +setStrategy(newStrategy: unique_ptr~IPaymentStrategy~) void
+        +executePayment(amount: double) string
+    }
+    class IPaymentStrategy {
+        <<interface>>
+        +pay(amount: double) string*
+    }
+    class CreditCardPayment {
+        +pay(amount: double) string
+    }
+    class VodafoneCashPayment {
+        +pay(amount: double) string
+    }
+    class CashOnDeliveryPayment {
+        +pay(amount: double) string
+    }
+    class LegacyBankAPI {
+        +sendWireTransfer(amountInCents: int, currency: string) string
+    }
+    class LegacyBankAdapter {
+        -legacyBank: LegacyBankAPI
+        +pay(amount: double) string
+    }
+
+    CheckoutContext o--> "1" IPaymentStrategy : delegates to
+    IPaymentStrategy <|.. CreditCardPayment : implements
+    IPaymentStrategy <|.. VodafoneCashPayment : implements
+    IPaymentStrategy <|.. CashOnDeliveryPayment : implements
+    IPaymentStrategy <|.. LegacyBankAdapter : implements
+    LegacyBankAdapter *--> "1" LegacyBankAPI : adapts
+
+    %% ==========================================
+    %% 4. Observer Pattern (Notifications)
+    %% ==========================================
+    class OrderSubject {
+        -orderId: string
+        -status: string
+        -observers: vector~shared_ptr~IObserver~~
+        +OrderSubject(id: string)
+        +attach(observer: shared_ptr~IObserver~) void
+        +setStatus(newStatus: string) vector~string~
+        +getOrderId() string
+        +getStatus() string
+    }
+    class IObserver {
+        <<interface>>
+        +update(orderId: string, status: string) string*
+    }
+    class CustomerNotifier {
+        -customerName: string
+        -customerEmail: string
+        +CustomerNotifier(name: string, email: string)
+        +update(orderId: string, status: string) string
+    }
+    class AdminNotifier {
+        +update(orderId: string, status: string) string
+    }
+
+    OrderSubject o--> "*" IObserver : notifies
+    IObserver <|.. CustomerNotifier : implements
+    IObserver <|.. AdminNotifier : implements
