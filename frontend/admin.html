@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - NovaTech Store</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div>
+                <p class="eyebrow">Operations &amp; Fulfillment</p>
+                <h1>NovaTech Admin Portal</h1>
+            </div>
+            <nav class="header-nav" aria-label="Admin Navigation">
+                <button type="button" id="admin-refresh-btn" class="btn-secondary">Refresh Data</button>
+                <a href="/" class="btn-secondary nav-link">Back to Storefront</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container admin-layout">
+        <!-- Summary Metrics -->
+        <section class="metrics-grid" aria-label="Order Summary Metrics">
+            <div class="card metric-card">
+                <span class="metric-label">Total Orders</span>
+                <strong id="metric-total-orders" class="metric-value mono">0</strong>
+            </div>
+            <div class="card metric-card">
+                <span class="metric-label">Total Revenue</span>
+                <strong id="metric-total-revenue" class="metric-value mono">0.00 EGP</strong>
+            </div>
+            <div class="card metric-card">
+                <span class="metric-label">Delivered Orders</span>
+                <strong id="metric-delivered-orders" class="metric-value mono">0</strong>
+            </div>
+        </section>
+
+        <!-- Orders Management Table -->
+        <section class="card" aria-labelledby="table-heading">
+            <div class="section-header section-header-between">
+                <div class="section-title-group">
+                    <span class="step-num">Orders</span>
+                    <h2 id="table-heading">Orders Management</h2>
+                </div>
+                <span id="admin-status-msg" class="muted small-text"></span>
+            </div>
+
+            <div class="table-wrap">
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Items &amp; Services</th>
+                            <th>Total</th>
+                            <th>Payment</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-orders-body">
+                        <tr>
+                            <td colspan="7" class="muted center-cell">Loading orders...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Admin Activity Log -->
+        <section class="card" aria-labelledby="log-heading">
+            <div class="section-header">
+                <span class="step-num">Audit</span>
+                <h2 id="log-heading">Admin Activity Log</h2>
+            </div>
+            <ul id="admin-activity-log" class="notification-log">
+                <li class="muted">No activity recorded yet.</li>
+            </ul>
+        </section>
+    </main>
+
+    <script src="admin.js"></script>
+</body>
+</html>
