@@ -1,0 +1,7 @@
+.env
+backend/server.exe
+.aeo/
+/*.pdf
+PLAN.md
+DECISIONS.md
+EVIDENCE.md
