@@ -9,29 +9,25 @@
 <body>
     <header class="site-header">
         <div class="container header-inner">
-            <div>
-                <p class="eyebrow">Hardware &amp; Peripherals</p>
-                <h1>NovaTech Store</h1>
+            <div class="brand-group">
+                <a href="/" class="brand-mark">NovaTech</a>
+                <span class="brand-sub">Hardware &amp; Desk Peripherals</span>
             </div>
-            <nav class="header-nav" aria-label="Primary Navigation">
-                <div id="auth-user-pill" class="user-pill" hidden>
-                    <span id="auth-user-label"></span>
+            <div class="header-nav">
+                <div id="auth-user-bar" class="account-bar" hidden>
+                    <span>Signed in as <strong id="auth-user-label" class="account-name"></strong></span>
                     <button type="button" id="logout-btn" class="btn-link">Sign Out</button>
                 </div>
                 <button type="button" id="open-auth-btn" class="btn-secondary">Sign In / Register</button>
-                <a href="/admin.html" class="btn-secondary nav-link">Admin Portal</a>
-            </nav>
+            </div>
         </div>
     </header>
 
     <main class="container">
-        <!-- Customer Account Bar -->
+        <!-- Customer Account Panel -->
         <section id="auth-panel" class="card auth-card" aria-labelledby="auth-heading">
-            <div class="section-header section-header-between">
-                <div class="section-title-group">
-                    <span class="step-num">Account</span>
-                    <h2 id="auth-heading">Customer Sign In or Registration</h2>
-                </div>
+            <div class="section-head">
+                <h2 id="auth-heading">Account Access</h2>
                 <div class="auth-tabs" role="tablist">
                     <button type="button" id="tab-register" class="tab-btn is-active" role="tab" aria-selected="true">Register</button>
                     <button type="button" id="tab-login" class="tab-btn" role="tab" aria-selected="false">Sign In</button>
@@ -62,7 +58,7 @@
                 <div class="form-grid form-grid-2">
                     <label class="field">
                         <span>Email Address</span>
-                        <input type="email" id="login-email" placeholder="omar@example.com" required>
+                        <input type="email" id="login-email" placeholder="you@example.com" required>
                     </label>
                     <label class="field">
                         <span>Password</span>
@@ -79,51 +75,51 @@
 
         <div class="layout-grid">
             <div class="left-column">
-                <!-- Section 1: Catalog & Cart -->
-                <section class="card" aria-labelledby="products-heading">
-                    <div class="section-header">
-                        <span class="step-num">01</span>
-                        <h2 id="products-heading">Products &amp; Cart</h2>
+                <!-- Catalog -->
+                <section class="card" aria-labelledby="catalog-heading">
+                    <div class="section-head">
+                        <h2 id="catalog-heading">Catalog</h2>
+                        <span class="section-note">Select items to add to your bag</span>
                     </div>
                     <div id="product-list" class="product-list">
                         <p class="muted">Loading catalog...</p>
                     </div>
                     <div class="subtotal-bar">
-                        <span>Cart Subtotal</span>
-                        <strong id="cart-subtotal" class="mono">0.00 EGP</strong>
+                        <span class="muted">Items Subtotal</span>
+                        <strong id="cart-subtotal" class="num">0.00 EGP</strong>
                     </div>
                 </section>
 
-                <!-- Section 2: Delivery & Protection Services -->
-                <section class="card" aria-labelledby="addons-heading">
-                    <div class="section-header">
-                        <span class="step-num">02</span>
-                        <h2 id="addons-heading">Delivery &amp; Protection Services</h2>
+                <!-- Delivery & Protection -->
+                <section class="card" aria-labelledby="delivery-heading">
+                    <div class="section-head">
+                        <h2 id="delivery-heading">Delivery &amp; Protection</h2>
+                        <span class="section-note">Optional fulfillment services</span>
                     </div>
                     <div class="option-list">
                         <label class="option-row">
                             <input type="checkbox" id="addon-express">
                             <span class="option-label">Express Shipping</span>
-                            <span class="option-price mono">+50.00 EGP</span>
+                            <span class="option-price num">+50.00 EGP</span>
                         </label>
                         <label class="option-row">
                             <input type="checkbox" id="addon-gift">
                             <span class="option-label">Gift Wrap</span>
-                            <span class="option-price mono">+30.00 EGP</span>
+                            <span class="option-price num">+30.00 EGP</span>
                         </label>
                         <label class="option-row">
                             <input type="checkbox" id="addon-insurance">
                             <span class="option-label">Shipping Insurance</span>
-                            <span class="option-price mono">+25.00 EGP</span>
+                            <span class="option-price num">+25.00 EGP</span>
                         </label>
                     </div>
                 </section>
 
-                <!-- Section 3: Payment Method -->
+                <!-- Payment -->
                 <section class="card" aria-labelledby="payment-heading">
-                    <div class="section-header">
-                        <span class="step-num">03</span>
-                        <h2 id="payment-heading">Payment Method</h2>
+                    <div class="section-head">
+                        <h2 id="payment-heading">Payment</h2>
+                        <span class="section-note">Choose a settlement method</span>
                     </div>
                     <div class="option-list">
                         <label class="option-row">
@@ -147,31 +143,41 @@
                             <span class="option-meta">Direct Settlement</span>
                         </label>
                     </div>
-
-                    <div class="checkout-footer">
-                        <div class="total-preview">
-                            <span>Order Total</span>
-                            <strong id="estimated-total" class="mono">0.00 EGP</strong>
-                        </div>
-                        <button type="button" id="checkout-btn" class="btn-primary">Place Order</button>
-                    </div>
-                    <p id="error-msg" class="error-msg" role="alert" hidden></p>
                 </section>
             </div>
 
-            <!-- Section 4: My Orders & Email Confirmation -->
+            <!-- Right Column: Order Summary & Your Orders -->
             <div class="right-column">
-                <section class="card" aria-labelledby="orders-heading">
-                    <div class="section-header section-header-between">
-                        <div class="section-title-group">
-                            <span class="step-num">04</span>
-                            <h2 id="orders-heading">My Orders</h2>
+                <section class="card" aria-labelledby="summary-heading">
+                    <div class="section-head">
+                        <h2 id="summary-heading">Order Summary</h2>
+                    </div>
+                    <div class="summary-lines">
+                        <div class="summary-row">
+                            <span>Merchandise</span>
+                            <span id="summary-subtotal" class="num">0.00 EGP</span>
                         </div>
-                        <button type="button" id="refresh-orders-btn" class="btn-reset">Refresh</button>
+                        <div class="summary-row">
+                            <span>Delivery &amp; Protection</span>
+                            <span id="summary-addons" class="num">0.00 EGP</span>
+                        </div>
+                        <div class="summary-row total-row">
+                            <span>Total</span>
+                            <span id="estimated-total" class="num">0.00 EGP</span>
+                        </div>
+                    </div>
+                    <button type="button" id="checkout-btn" class="btn-primary">Place Order</button>
+                    <p id="error-msg" class="error-msg" role="alert" hidden></p>
+                </section>
+
+                <section class="card" aria-labelledby="orders-heading">
+                    <div class="section-head">
+                        <h2 id="orders-heading">Your Orders</h2>
+                        <button type="button" id="refresh-orders-btn" class="btn-text">Refresh</button>
                     </div>
 
                     <div id="orders-empty" class="empty-state">
-                        <p>Sign in and place an order to view your live order status and email confirmation details.</p>
+                        <p>Sign in and place an order to track shipment progress and email receipts.</p>
                     </div>
 
                     <div id="orders-list" class="orders-list" hidden></div>
