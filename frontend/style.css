@@ -626,6 +626,22 @@ body {
     flex-wrap: wrap;
 }
 
+.catalog-form {
+    margin-bottom: 18px;
+}
+
+.catalog-form-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 0.8fr auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.catalog-form-grid .btn-primary {
+    width: auto;
+    padding: 9px 18px;
+}
+
 .notification-log {
     list-style: none;
     display: flex;
@@ -649,7 +665,8 @@ body {
     .layout-grid,
     .metrics-grid,
     .form-grid,
-    .form-grid-2 {
+    .form-grid-2,
+    .catalog-form-grid {
         grid-template-columns: 1fr;
     }
 

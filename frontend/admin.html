@@ -67,6 +67,50 @@
             </div>
         </section>
 
+        <!-- Catalog Management -->
+        <section class="card" aria-labelledby="catalog-heading">
+            <div class="section-head">
+                <h2 id="catalog-heading">Catalog Management</h2>
+                <span id="catalog-status-msg" class="section-note"></span>
+            </div>
+
+            <form id="add-product-form" class="catalog-form">
+                <div class="catalog-form-grid">
+                    <label class="field">
+                        <span>Product Name</span>
+                        <input type="text" id="prod-name" placeholder="4K Studio Webcam" required>
+                    </label>
+                    <label class="field">
+                        <span>Category</span>
+                        <input type="text" id="prod-category" placeholder="Accessories" required>
+                    </label>
+                    <label class="field">
+                        <span>Price (EGP)</span>
+                        <input type="number" id="prod-price" step="0.01" min="0.01" placeholder="1650.00" required>
+                    </label>
+                    <button type="submit" class="btn-primary">Add Product</button>
+                </div>
+            </form>
+
+            <div class="table-wrap">
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-catalog-body">
+                        <tr>
+                            <td colspan="4" class="muted center-cell">Loading catalog...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Operations Activity Log -->
         <section class="card" aria-labelledby="log-heading">
             <div class="section-head">

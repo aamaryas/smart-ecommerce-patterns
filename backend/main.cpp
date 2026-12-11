@@ -13,10 +13,12 @@
 #include <cctype>
 #include <curl/curl.h>
 #include <filesystem>
+#include <iomanip>
 #include <iostream>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -34,6 +36,7 @@ inline bool isAdminEmail(const std::string& email) {
 struct Product {
     int id;
     std::string name;
+    std::string category;
     double price;
 };
 
@@ -59,11 +62,11 @@ int main() {
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
     std::vector<Product> catalog = {
-        {1, "Mechanical Keyboard", 1850.0},
-        {2, "Wireless Ergonomic Mouse", 950.0},
-        {3, "USB-C Multiport Hub", 650.0},
-        {4, "27-Inch IPS Monitor", 7200.0},
-        {5, "Noise-Canceling Headset", 2400.0}
+        {1, "Mechanical Keyboard", "Peripherals", 1850.0},
+        {2, "Wireless Ergonomic Mouse", "Peripherals", 950.0},
+        {3, "USB-C Multiport Hub", "Accessories", 650.0},
+        {4, "27-Inch IPS Monitor", "Displays", 7200.0},
+        {5, "Noise-Canceling Headset", "Audio", 2400.0}
     };
 
     std::map<std::string, User> users;
@@ -124,10 +127,11 @@ int main() {
         res.set_content(resp.dump(), "application/json");
     });
 
-    svr.Get("/api/products", [&catalog](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/api/products", [&](const httplib::Request&, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(storeMutex);
         json list = json::array();
         for (const auto& p : catalog) {
-            list.push_back({{"id", p.id}, {"name", p.name}, {"price", p.price}});
+            list.push_back({{"id", p.id}, {"name", p.name}, {"category", p.category}, {"price", p.price}});
         }
         res.set_content(list.dump(), "application/json");
     });
@@ -156,16 +160,19 @@ int main() {
 
         double baseCost = 0.0;
         std::string desc;
-        for (const auto& item : body["items"]) {
-            int id = item.value("id", 0);
-            int qty = item.value("quantity", 1);
-            if (qty <= 0) continue;
-            for (const auto& p : catalog) {
-                if (p.id == id) {
-                    baseCost += p.price * qty;
-                    if (!desc.empty()) desc += ", ";
-                    desc += p.name + " (x" + std::to_string(qty) + ")";
-                    break;
+        {
+            std::lock_guard<std::mutex> lock(storeMutex);
+            for (const auto& item : body["items"]) {
+                int id = item.value("id", 0);
+                int qty = item.value("quantity", 1);
+                if (qty <= 0) continue;
+                for (const auto& p : catalog) {
+                    if (p.id == id) {
+                        baseCost += p.price * qty;
+                        if (!desc.empty()) desc += ", ";
+                        desc += p.name + " (x" + std::to_string(qty) + ")";
+                        break;
+                    }
                 }
             }
         }
@@ -267,6 +274,49 @@ int main() {
             {"orders", list},
             {"adminLog", adminActivityLog}
         };
+        res.set_content(response.dump(), "application/json");
+    });
+
+    svr.Post("/api/admin/products", [&](const httplib::Request& req, httplib::Response& res) {
+        json body;
+        try { body = json::parse(req.body); } catch (...) {
+            res.status = 400;
+            res.set_content(R"({"error":"Invalid JSON payload"})", "application/json");
+            return;
+        }
+        std::string name = body.value("name", "");
+        std::string category = body.value("category", "General");
+        if (category.empty()) category = "General";
+        double price = 0.0;
+        if (body.contains("price") && body["price"].is_number()) {
+            price = body["price"].get<double>();
+        }
+        if (name.empty() || price <= 0.0) {
+            res.status = 400;
+            res.set_content(R"({"error":"Product name and a positive price are required"})", "application/json");
+            return;
+        }
+
+        Product created;
+        {
+            std::lock_guard<std::mutex> lock(storeMutex);
+            int nextId = catalog.empty() ? 1 : catalog.back().id + 1;
+            created = {nextId, name, category, price};
+            catalog.push_back(created);
+
+            std::ostringstream oss;
+            oss << std::fixed << std::setprecision(2)
+                << "[Admin Log] Added product: " << created.name << " (" << created.price << " EGP)";
+            adminActivityLog.push_back(oss.str());
+        }
+
+        json response = {
+            {"id", created.id},
+            {"name", created.name},
+            {"category", created.category},
+            {"price", created.price}
+        };
+        res.status = 201;
         res.set_content(response.dump(), "application/json");
     });
 

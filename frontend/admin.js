@@ -18,6 +18,9 @@ if (!adminUser || adminUser.role !== "admin") {
     const adminStatusMsgEl = document.getElementById("admin-status-msg");
     const adminRefreshBtn = document.getElementById("admin-refresh-btn");
     const adminLogoutBtn = document.getElementById("admin-logout-btn");
+    const addProductForm = document.getElementById("add-product-form");
+    const catalogBodyEl = document.getElementById("admin-catalog-body");
+    const catalogStatusMsgEl = document.getElementById("catalog-status-msg");
 
     adminUserLabelEl.textContent = `${adminUser.name} (${adminUser.email})`;
 
@@ -149,6 +152,83 @@ if (!adminUser || adminUser.role !== "admin") {
         }
     }
 
+    function renderCatalog(products) {
+        catalogBodyEl.innerHTML = "";
+        if (!products || products.length === 0) {
+            catalogBodyEl.innerHTML = '<tr><td colspan="4" class="muted center-cell">No products in catalog.</td></tr>';
+            return;
+        }
+        for (const p of products) {
+            const tr = document.createElement("tr");
+
+            const tdId = document.createElement("td");
+            tdId.className = "mono";
+            tdId.textContent = `#${p.id}`;
+
+            const tdName = document.createElement("td");
+            tdName.textContent = p.name;
+
+            const tdCat = document.createElement("td");
+            tdCat.className = "muted";
+            tdCat.textContent = p.category || "General";
+
+            const tdPrice = document.createElement("td");
+            tdPrice.className = "num";
+            tdPrice.textContent = formatEgp(p.price);
+
+            tr.appendChild(tdId);
+            tr.appendChild(tdName);
+            tr.appendChild(tdCat);
+            tr.appendChild(tdPrice);
+            catalogBodyEl.appendChild(tr);
+        }
+    }
+
+    async function loadCatalog() {
+        try {
+            const res = await fetch("/api/products");
+            const data = await res.json();
+            renderCatalog(data || []);
+        } catch {
+            catalogStatusMsgEl.textContent = "Unable to load catalog.";
+        }
+    }
+
+    async function handleAddProduct(e) {
+        e.preventDefault();
+        const nameInput = document.getElementById("prod-name");
+        const catInput = document.getElementById("prod-category");
+        const priceInput = document.getElementById("prod-price");
+
+        const name = nameInput.value.trim();
+        const category = catInput.value.trim();
+        const price = parseFloat(priceInput.value);
+
+        if (!name || Number.isNaN(price) || price <= 0) {
+            catalogStatusMsgEl.textContent = "Enter a valid product name and positive price.";
+            return;
+        }
+
+        catalogStatusMsgEl.textContent = "Adding product...";
+        try {
+            const res = await fetch("/api/admin/products", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, category, price })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                catalogStatusMsgEl.textContent = data.error || "Failed to add product.";
+                return;
+            }
+            addProductForm.reset();
+            catalogStatusMsgEl.textContent = `Product "${data.name}" added to catalog.`;
+            await Promise.all([loadCatalog(), loadAdminData()]);
+        } catch {
+            catalogStatusMsgEl.textContent = "Network error adding product.";
+        }
+    }
+
     async function loadAdminData() {
         try {
             const res = await fetch("/api/admin/orders");
@@ -160,11 +240,16 @@ if (!adminUser || adminUser.role !== "admin") {
         }
     }
 
-    adminRefreshBtn.addEventListener("click", loadAdminData);
+    addProductForm.addEventListener("submit", handleAddProduct);
+    adminRefreshBtn.addEventListener("click", () => {
+        loadAdminData();
+        loadCatalog();
+    });
     adminLogoutBtn.addEventListener("click", () => {
         localStorage.removeItem("novatech_user");
         window.location.href = "/";
     });
 
     loadAdminData();
+    loadCatalog();
 }
