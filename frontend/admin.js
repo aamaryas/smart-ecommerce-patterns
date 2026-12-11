@@ -155,7 +155,7 @@ if (!adminUser || adminUser.role !== "admin") {
     function renderCatalog(products) {
         catalogBodyEl.innerHTML = "";
         if (!products || products.length === 0) {
-            catalogBodyEl.innerHTML = '<tr><td colspan="4" class="muted center-cell">No products in catalog.</td></tr>';
+            catalogBodyEl.innerHTML = '<tr><td colspan="5" class="muted center-cell">No products in catalog.</td></tr>';
             return;
         }
         for (const p of products) {
@@ -176,11 +176,38 @@ if (!adminUser || adminUser.role !== "admin") {
             tdPrice.className = "num";
             tdPrice.textContent = formatEgp(p.price);
 
+            const tdAction = document.createElement("td");
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn-danger-ghost";
+            removeBtn.textContent = "Remove";
+            removeBtn.addEventListener("click", () => handleDeleteProduct(p.id, p.name));
+            tdAction.appendChild(removeBtn);
+
             tr.appendChild(tdId);
             tr.appendChild(tdName);
             tr.appendChild(tdCat);
             tr.appendChild(tdPrice);
+            tr.appendChild(tdAction);
             catalogBodyEl.appendChild(tr);
+        }
+    }
+
+    async function handleDeleteProduct(productId, productName) {
+        catalogStatusMsgEl.textContent = `Removing "${productName}"...`;
+        try {
+            const res = await fetch(`/api/admin/products/${productId}`, {
+                method: "DELETE"
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                catalogStatusMsgEl.textContent = data.error || "Failed to remove product.";
+                return;
+            }
+            catalogStatusMsgEl.textContent = `Product "${productName}" removed from catalog.`;
+            await Promise.all([loadCatalog(), loadAdminData()]);
+        } catch {
+            catalogStatusMsgEl.textContent = "Network error removing product.";
         }
     }
 

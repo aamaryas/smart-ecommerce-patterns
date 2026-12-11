@@ -320,6 +320,44 @@ int main() {
         res.set_content(response.dump(), "application/json");
     });
 
+    svr.Delete(R"(/api/admin/products/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
+        int targetId = 0;
+        try {
+            targetId = std::stoi(req.matches[1]);
+        } catch (...) {
+            res.status = 400;
+            res.set_content(R"({"error":"Invalid product ID"})", "application/json");
+            return;
+        }
+
+        bool found = false;
+        std::string removedName;
+        {
+            std::lock_guard<std::mutex> lock(storeMutex);
+            for (auto it = catalog.begin(); it != catalog.end(); ++it) {
+                if (it->id == targetId) {
+                    removedName = it->name;
+                    catalog.erase(it);
+                    adminActivityLog.push_back("[Admin Log] Removed product: " + removedName + " (ID: " + std::to_string(targetId) + ")");
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        if (!found) {
+            res.status = 404;
+            res.set_content(R"({"error":"Product not found"})", "application/json");
+            return;
+        }
+
+        json response = {
+            {"deleted", true},
+            {"id", targetId}
+        };
+        res.set_content(response.dump(), "application/json");
+    });
+
     svr.Post("/api/order/status", [&](const httplib::Request& req, httplib::Response& res) {
         json body;
         try { body = json::parse(req.body); } catch (...) {

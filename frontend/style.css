@@ -431,6 +431,24 @@ body {
     cursor: not-allowed;
 }
 
+.btn-danger-ghost {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 5px 11px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+    color: var(--danger);
+    background: #FDF2F2;
+    border-color: #E5B4B4;
+}
+
 .btn-text {
     background: transparent;
     color: var(--muted);
