@@ -1,149 +1,170 @@
-const metricOrdersEl = document.getElementById("metric-total-orders");
-const metricRevenueEl = document.getElementById("metric-total-revenue");
-const metricDeliveredEl = document.getElementById("metric-delivered-orders");
-const ordersBodyEl = document.getElementById("admin-orders-body");
-const adminLogEl = document.getElementById("admin-activity-log");
-const adminStatusMsgEl = document.getElementById("admin-status-msg");
-const adminRefreshBtn = document.getElementById("admin-refresh-btn");
-
-function formatEgp(value) {
-    return `${Number(value).toFixed(2)} EGP`;
+let adminUser = null;
+try {
+    const raw = localStorage.getItem("novatech_user");
+    adminUser = raw ? JSON.parse(raw) : null;
+} catch {
+    adminUser = null;
 }
 
-function formatPaymentLabel(method) {
-    const labels = {
-        credit_card: "Credit Card",
-        vodafone_cash: "Vodafone Cash",
-        cod: "Cash on Delivery",
-        legacy_bank: "Bank Wire Transfer"
-    };
-    return labels[method] || method;
-}
+if (!adminUser || adminUser.role !== "admin") {
+    window.location.replace("/");
+} else {
+    const adminUserLabelEl = document.getElementById("admin-user-label");
+    const metricOrdersEl = document.getElementById("metric-total-orders");
+    const metricRevenueEl = document.getElementById("metric-total-revenue");
+    const metricDeliveredEl = document.getElementById("metric-delivered-orders");
+    const ordersBodyEl = document.getElementById("admin-orders-body");
+    const adminLogEl = document.getElementById("admin-activity-log");
+    const adminStatusMsgEl = document.getElementById("admin-status-msg");
+    const adminRefreshBtn = document.getElementById("admin-refresh-btn");
+    const adminLogoutBtn = document.getElementById("admin-logout-btn");
 
-async function updateOrderStatus(orderId, newStatus) {
-    adminStatusMsgEl.textContent = `Updating ${orderId} to ${newStatus}...`;
-    try {
-        const res = await fetch("/api/order/status", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderId, status: newStatus })
-        });
-        if (!res.ok) {
-            adminStatusMsgEl.textContent = `Failed to update ${orderId}.`;
+    adminUserLabelEl.textContent = `${adminUser.name} (${adminUser.email})`;
+
+    function formatEgp(value) {
+        return `${Number(value).toFixed(2)} EGP`;
+    }
+
+    function formatPaymentLabel(method) {
+        const labels = {
+            credit_card: "Credit Card",
+            vodafone_cash: "Vodafone Cash",
+            cod: "Cash on Delivery",
+            legacy_bank: "Bank Wire Transfer"
+        };
+        return labels[method] || method;
+    }
+
+    async function updateOrderStatus(orderId, newStatus) {
+        adminStatusMsgEl.textContent = `Updating ${orderId} to ${newStatus}...`;
+        try {
+            const res = await fetch("/api/order/status", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ orderId, status: newStatus })
+            });
+            if (!res.ok) {
+                adminStatusMsgEl.textContent = `Failed to update ${orderId}.`;
+                return;
+            }
+            adminStatusMsgEl.textContent = `Order ${orderId} updated to ${newStatus}.`;
+            await loadAdminData();
+        } catch {
+            adminStatusMsgEl.textContent = "Network error updating status.";
+        }
+    }
+
+    function renderAdminOrders(orders) {
+        metricOrdersEl.textContent = String(orders.length);
+
+        let revenue = 0;
+        let deliveredCount = 0;
+        for (const o of orders) {
+            revenue += Number(o.totalCost || 0);
+            if (o.status === "Delivered") deliveredCount += 1;
+        }
+        metricRevenueEl.textContent = formatEgp(revenue);
+        metricDeliveredEl.textContent = String(deliveredCount);
+
+        ordersBodyEl.innerHTML = "";
+        if (orders.length === 0) {
+            ordersBodyEl.innerHTML = '<tr><td colspan="7" class="muted center-cell">No customer orders yet.</td></tr>';
             return;
         }
-        adminStatusMsgEl.textContent = `Order ${orderId} updated to ${newStatus}.`;
-        await loadAdminData();
-    } catch {
-        adminStatusMsgEl.textContent = "Network error updating status.";
+
+        for (const order of [...orders].reverse()) {
+            const tr = document.createElement("tr");
+
+            const tdId = document.createElement("td");
+            tdId.className = "mono";
+            tdId.textContent = order.orderId;
+
+            const tdCustomer = document.createElement("td");
+            const nameDiv = document.createElement("div");
+            nameDiv.textContent = order.customerName;
+            const emailDiv = document.createElement("div");
+            emailDiv.className = "muted small-text";
+            emailDiv.textContent = order.customerEmail;
+            tdCustomer.appendChild(nameDiv);
+            tdCustomer.appendChild(emailDiv);
+
+            const tdItems = document.createElement("td");
+            tdItems.className = "small-text";
+            tdItems.textContent = order.description;
+
+            const tdTotal = document.createElement("td");
+            tdTotal.className = "num";
+            tdTotal.textContent = formatEgp(order.totalCost);
+
+            const tdPay = document.createElement("td");
+            tdPay.textContent = formatPaymentLabel(order.paymentMethod);
+
+            const tdStatus = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "status-tag";
+            badge.textContent = order.status;
+            tdStatus.appendChild(badge);
+
+            const tdActions = document.createElement("td");
+            tdActions.className = "action-cell";
+
+            const shipBtn = document.createElement("button");
+            shipBtn.type = "button";
+            shipBtn.className = "btn-secondary";
+            shipBtn.textContent = "Mark Shipped";
+            shipBtn.disabled = order.status === "Shipped" || order.status === "Delivered";
+            shipBtn.addEventListener("click", () => updateOrderStatus(order.orderId, "Shipped"));
+
+            const deliverBtn = document.createElement("button");
+            deliverBtn.type = "button";
+            deliverBtn.className = "btn-secondary";
+            deliverBtn.textContent = "Mark Delivered";
+            deliverBtn.disabled = order.status === "Delivered";
+            deliverBtn.addEventListener("click", () => updateOrderStatus(order.orderId, "Delivered"));
+
+            tdActions.appendChild(shipBtn);
+            tdActions.appendChild(deliverBtn);
+
+            tr.appendChild(tdId);
+            tr.appendChild(tdCustomer);
+            tr.appendChild(tdItems);
+            tr.appendChild(tdTotal);
+            tr.appendChild(tdPay);
+            tr.appendChild(tdStatus);
+            tr.appendChild(tdActions);
+            ordersBodyEl.appendChild(tr);
+        }
     }
+
+    function renderAdminLog(entries) {
+        adminLogEl.innerHTML = "";
+        if (!entries || entries.length === 0) {
+            adminLogEl.innerHTML = '<li class="muted">No activity recorded yet.</li>';
+            return;
+        }
+        for (const msg of [...entries].reverse()) {
+            const li = document.createElement("li");
+            li.textContent = msg;
+            adminLogEl.appendChild(li);
+        }
+    }
+
+    async function loadAdminData() {
+        try {
+            const res = await fetch("/api/admin/orders");
+            const data = await res.json();
+            renderAdminOrders(data.orders || []);
+            renderAdminLog(data.adminLog || []);
+        } catch {
+            adminStatusMsgEl.textContent = "Unable to load admin data.";
+        }
+    }
+
+    adminRefreshBtn.addEventListener("click", loadAdminData);
+    adminLogoutBtn.addEventListener("click", () => {
+        localStorage.removeItem("novatech_user");
+        window.location.href = "/";
+    });
+
+    loadAdminData();
 }
-
-function renderAdminOrders(orders) {
-    metricOrdersEl.textContent = String(orders.length);
-
-    let revenue = 0;
-    let deliveredCount = 0;
-    for (const o of orders) {
-        revenue += Number(o.totalCost || 0);
-        if (o.status === "Delivered") deliveredCount += 1;
-    }
-    metricRevenueEl.textContent = formatEgp(revenue);
-    metricDeliveredEl.textContent = String(deliveredCount);
-
-    ordersBodyEl.innerHTML = "";
-    if (orders.length === 0) {
-        ordersBodyEl.innerHTML = '<tr><td colspan="7" class="muted center-cell">No customer orders yet.</td></tr>';
-        return;
-    }
-
-    for (const order of [...orders].reverse()) {
-        const tr = document.createElement("tr");
-
-        const tdId = document.createElement("td");
-        tdId.className = "mono";
-        tdId.textContent = order.orderId;
-
-        const tdCustomer = document.createElement("td");
-        const nameDiv = document.createElement("div");
-        nameDiv.textContent = order.customerName;
-        const emailDiv = document.createElement("div");
-        emailDiv.className = "muted small-text";
-        emailDiv.textContent = order.customerEmail;
-        tdCustomer.appendChild(nameDiv);
-        tdCustomer.appendChild(emailDiv);
-
-        const tdItems = document.createElement("td");
-        tdItems.className = "small-text";
-        tdItems.textContent = order.description;
-
-        const tdTotal = document.createElement("td");
-        tdTotal.className = "mono";
-        tdTotal.textContent = formatEgp(order.totalCost);
-
-        const tdPay = document.createElement("td");
-        tdPay.textContent = formatPaymentLabel(order.paymentMethod);
-
-        const tdStatus = document.createElement("td");
-        const badge = document.createElement("span");
-        badge.className = "status-badge";
-        badge.textContent = order.status;
-        tdStatus.appendChild(badge);
-
-        const tdActions = document.createElement("td");
-        tdActions.className = "action-cell";
-
-        const shipBtn = document.createElement("button");
-        shipBtn.type = "button";
-        shipBtn.className = "btn-secondary";
-        shipBtn.textContent = "Mark Shipped";
-        shipBtn.disabled = order.status === "Shipped" || order.status === "Delivered";
-        shipBtn.addEventListener("click", () => updateOrderStatus(order.orderId, "Shipped"));
-
-        const deliverBtn = document.createElement("button");
-        deliverBtn.type = "button";
-        deliverBtn.className = "btn-secondary";
-        deliverBtn.textContent = "Mark Delivered";
-        deliverBtn.disabled = order.status === "Delivered";
-        deliverBtn.addEventListener("click", () => updateOrderStatus(order.orderId, "Delivered"));
-
-        tdActions.appendChild(shipBtn);
-        tdActions.appendChild(deliverBtn);
-
-        tr.appendChild(tdId);
-        tr.appendChild(tdCustomer);
-        tr.appendChild(tdItems);
-        tr.appendChild(tdTotal);
-        tr.appendChild(tdPay);
-        tr.appendChild(tdStatus);
-        tr.appendChild(tdActions);
-        ordersBodyEl.appendChild(tr);
-    }
-}
-
-function renderAdminLog(entries) {
-    adminLogEl.innerHTML = "";
-    if (!entries || entries.length === 0) {
-        adminLogEl.innerHTML = '<li class="muted">No activity recorded yet.</li>';
-        return;
-    }
-    for (const msg of [...entries].reverse()) {
-        const li = document.createElement("li");
-        li.textContent = msg;
-        adminLogEl.appendChild(li);
-    }
-}
-
-async function loadAdminData() {
-    try {
-        const res = await fetch("/api/admin/orders");
-        const data = await res.json();
-        renderAdminOrders(data.orders || []);
-        renderAdminLog(data.adminLog || []);
-    } catch {
-        adminStatusMsgEl.textContent = "Unable to load admin data.";
-    }
-}
-
-adminRefreshBtn.addEventListener("click", loadAdminData);
-loadAdminData();

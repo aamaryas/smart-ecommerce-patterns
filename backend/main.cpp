@@ -9,6 +9,8 @@
 #include "patterns/Observer.h"
 #include "patterns/Strategy.h"
 
+#include <algorithm>
+#include <cctype>
 #include <curl/curl.h>
 #include <filesystem>
 #include <iostream>
@@ -20,6 +22,15 @@
 
 using json = nlohmann::json;
 
+inline std::string toLower(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::tolower(c); });
+    return s;
+}
+
+inline bool isAdminEmail(const std::string& email) {
+    return toLower(email) == "amxamrxya@gmail.com";
+}
+
 struct Product {
     int id;
     std::string name;
@@ -30,6 +41,7 @@ struct User {
     std::string name;
     std::string email;
     std::string password;
+    std::string role;
 };
 
 struct OrderRecord {
@@ -55,6 +67,7 @@ int main() {
     };
 
     std::map<std::string, User> users;
+    users["amxamrxya@gmail.com"] = {"Store Admin", "amxamrxya@gmail.com", "admin123", "admin"};
     std::map<std::string, OrderRecord> orders;
     std::vector<std::string> adminActivityLog;
     std::mutex storeMutex;
@@ -72,21 +85,22 @@ int main() {
             return;
         }
         std::string name = body.value("name", "");
-        std::string email = body.value("email", "");
+        std::string normEmail = toLower(body.value("email", ""));
         std::string password = body.value("password", "");
-        if (name.empty() || email.empty() || password.empty()) {
+        if (name.empty() || normEmail.empty() || password.empty()) {
             res.status = 400;
             res.set_content(R"({"error":"Name, email, and password are required"})", "application/json");
             return;
         }
+        std::string role = isAdminEmail(normEmail) ? "admin" : "customer";
         std::lock_guard<std::mutex> lock(storeMutex);
-        if (users.count(email)) {
+        if (users.count(normEmail) && !isAdminEmail(normEmail)) {
             res.status = 409;
             res.set_content(R"({"error":"An account with this email already exists"})", "application/json");
             return;
         }
-        users[email] = {name, email, password};
-        json resp = {{"name", name}, {"email", email}};
+        users[normEmail] = {name, normEmail, password, role};
+        json resp = {{"name", name}, {"email", normEmail}, {"role", role}};
         res.set_content(resp.dump(), "application/json");
     });
 
@@ -97,16 +111,16 @@ int main() {
             res.set_content(R"({"error":"Invalid JSON payload"})", "application/json");
             return;
         }
-        std::string email = body.value("email", "");
+        std::string normEmail = toLower(body.value("email", ""));
         std::string password = body.value("password", "");
         std::lock_guard<std::mutex> lock(storeMutex);
-        auto it = users.find(email);
+        auto it = users.find(normEmail);
         if (it == users.end() || it->second.password != password) {
             res.status = 401;
             res.set_content(R"({"error":"Invalid email or password"})", "application/json");
             return;
         }
-        json resp = {{"name", it->second.name}, {"email", it->second.email}};
+        json resp = {{"name", it->second.name}, {"email", it->second.email}, {"role", it->second.role}};
         res.set_content(resp.dump(), "application/json");
     });
 

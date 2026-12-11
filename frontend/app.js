@@ -3,7 +3,7 @@ const cart = {};
 let currentUser = null;
 
 const authPanelEl = document.getElementById("auth-panel");
-const authUserPillEl = document.getElementById("auth-user-pill");
+const authUserBarEl = document.getElementById("auth-user-bar");
 const authUserLabelEl = document.getElementById("auth-user-label");
 const openAuthBtn = document.getElementById("open-auth-btn");
 const logoutBtn = document.getElementById("logout-btn");
@@ -16,6 +16,8 @@ const authErrorEl = document.getElementById("auth-error");
 
 const productListEl = document.getElementById("product-list");
 const cartSubtotalEl = document.getElementById("cart-subtotal");
+const summarySubtotalEl = document.getElementById("summary-subtotal");
+const summaryAddonsEl = document.getElementById("summary-addons");
 const estimatedTotalEl = document.getElementById("estimated-total");
 const errorMsgEl = document.getElementById("error-msg");
 
@@ -50,6 +52,10 @@ function loadSession() {
     } catch {
         currentUser = null;
     }
+    if (currentUser && currentUser.role === "admin") {
+        window.location.href = "/admin.html";
+        return;
+    }
     renderAuthState();
 }
 
@@ -57,6 +63,10 @@ function saveSession(user) {
     currentUser = user;
     if (user) {
         localStorage.setItem("novatech_user", JSON.stringify(user));
+        if (user.role === "admin") {
+            window.location.href = "/admin.html";
+            return;
+        }
     } else {
         localStorage.removeItem("novatech_user");
     }
@@ -65,13 +75,13 @@ function saveSession(user) {
 
 function renderAuthState() {
     if (currentUser) {
-        authUserPillEl.hidden = false;
+        authUserBarEl.hidden = false;
         authUserLabelEl.textContent = `${currentUser.name} (${currentUser.email})`;
         openAuthBtn.hidden = true;
         authPanelEl.hidden = true;
         loadMyOrders();
     } else {
-        authUserPillEl.hidden = true;
+        authUserBarEl.hidden = true;
         openAuthBtn.hidden = false;
         authPanelEl.hidden = false;
         ordersListEl.hidden = true;
@@ -95,14 +105,15 @@ function updateTotals() {
     for (const product of catalog) {
         subtotal += product.price * (cart[product.id] || 0);
     }
-    cartSubtotalEl.textContent = formatEgp(subtotal);
-
     let addonsTotal = 0;
     if (subtotal > 0) {
         if (addonExpressEl.checked) addonsTotal += 50;
         if (addonGiftEl.checked) addonsTotal += 30;
         if (addonInsuranceEl.checked) addonsTotal += 25;
     }
+    cartSubtotalEl.textContent = formatEgp(subtotal);
+    summarySubtotalEl.textContent = formatEgp(subtotal);
+    summaryAddonsEl.textContent = formatEgp(addonsTotal);
     estimatedTotalEl.textContent = formatEgp(subtotal + addonsTotal);
 }
 
@@ -122,7 +133,7 @@ function renderProducts() {
         name.textContent = product.name;
 
         const price = document.createElement("span");
-        price.className = "product-price mono";
+        price.className = "product-price num";
         price.textContent = formatEgp(product.price);
 
         info.appendChild(name);
@@ -144,7 +155,7 @@ function renderProducts() {
         });
 
         const qtyVal = document.createElement("span");
-        qtyVal.className = "qty-val mono";
+        qtyVal.className = "qty-val num";
         qtyVal.textContent = String(qty);
 
         const plusBtn = document.createElement("button");
@@ -179,16 +190,7 @@ function buildStepper(status) {
         li.className = "stepper-step";
         if (idx < activeIdx) li.classList.add("is-complete");
         else if (idx === activeIdx) li.classList.add("is-current");
-
-        const dot = document.createElement("span");
-        dot.className = "stepper-dot";
-        dot.textContent = String(idx + 1);
-
-        const label = document.createElement("span");
-        label.textContent = stepName;
-
-        li.appendChild(dot);
-        li.appendChild(label);
+        li.textContent = stepName;
         ol.appendChild(li);
     });
     return ol;
@@ -217,7 +219,7 @@ function renderOrders(orders) {
         idEl.textContent = order.orderId;
 
         const badge = document.createElement("span");
-        badge.className = "status-badge";
+        badge.className = "status-tag";
         badge.textContent = order.status;
 
         head.appendChild(idEl);
@@ -236,20 +238,20 @@ function renderOrders(orders) {
         totalLabel.className = "muted";
         totalLabel.textContent = "Total Charged";
         const totalVal = document.createElement("strong");
-        totalVal.className = "mono";
+        totalVal.className = "num";
         totalVal.textContent = formatEgp(order.totalCost);
         totalRow.appendChild(totalLabel);
         totalRow.appendChild(totalVal);
         card.appendChild(totalRow);
 
         const payEl = document.createElement("p");
-        payEl.className = "mono small-text muted";
+        payEl.className = "small-text muted";
         payEl.textContent = order.paymentResult;
         card.appendChild(payEl);
 
         const emailNote = document.createElement("p");
         emailNote.className = "email-note";
-        emailNote.textContent = `Email notification dispatched to ${order.customerEmail} (Status: ${order.status}).`;
+        emailNote.textContent = `Confirmation sent to ${order.customerEmail} (Status: ${order.status}).`;
         card.appendChild(emailNote);
 
         ordersListEl.appendChild(card);
@@ -274,7 +276,7 @@ async function loadMyOrders() {
         const data = await res.json();
         renderOrders(data);
     } catch {
-        // Keep current view on transient refresh failure
+        // Ignore transient network errors on refresh
     }
 }
 
