@@ -14,11 +14,12 @@
 
 ### Team Members
 
-| Name | Student ID | Role & Contributions |
-|---|---|---|
-| **Amar Yasser** | `-` | C++17 Pattern Architecture, REST API Backend, SMTP Integration, Frontend Storefront & Admin Portal, Docker Setup |
-| *[Teammate Name 2]* | *[ID]* | *[Contribution]* |
-| *[Teammate Name 3]* | *[ID]* | *[Contribution]* |
+| Student Name | Student ID |
+| :--- | :--- |
+| **Amar Yasser** | `-` |
+| **Abdallah Mohamed** | `-` |
+| **Abdelrahman Ahmed** | `-` |
+| **Yassin Salah** | `-` |
 
 ---
 
