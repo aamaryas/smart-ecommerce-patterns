@@ -14,14 +14,14 @@
 | **Repository URL** | https://github.com/aamaryas/smart-ecommerce-patterns |
 | **Implementation Stack** | C++17 (`cpp-httplib`, `nlohmann/json`, `libcurl`), Vanilla HTML5/CSS3/ES6, Docker |
 
-### Team Members
+### Team Contributions
 
-| Student Name | Student ID |
-| :--- | :--- |
-| **Amar Yasser** | `id` |
-| **Abdallah Mohamed** | `id` |
-| **Abdelrahman Ahmed** | `id` |
-| **Yassin Salah** | `id` |
+| Student Name | Assigned Design Pattern | System Responsibilities |
+| :--- | :--- | :--- |
+| **Amar Yasser** | **Adapter Pattern** (`Adapter.h`) | Storefront UI (`index.html`, `style.css`), Docker containerization (`Dockerfile`, `docker-compose.yml`), and integration packaging |
+| **Abdallah Mohamed** | **Decorator Pattern** (`Decorator.h`) | Dynamic order add-on pricing, cart state management, and storefront checkout logic (`frontend/app.js`, `backend/main.cpp`) |
+| **Abdelrahman Ahmed** | **Strategy Pattern** (`Strategy.h`) | Payment context delegation, REST API routing, and role-based authentication (`backend/main.cpp`) |
+| **Yassin Salah** | **Observer Pattern** (`Observer.h`) | Order status broadcasting, `libcurl` STARTTLS SMTP notifications, and Admin Console (`frontend/admin.html`, `frontend/admin.js`) |
 
 ---
 

@@ -1,4 +1,6 @@
 .env
 backend/server.exe
+docs/*.docx
+docs/*.pdf
 *.log
 .DS_Store

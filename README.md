@@ -202,6 +202,17 @@ docker compose down
 
 ---
 
+## Team Contributions
+
+| Student Name | Assigned Design Pattern | System Responsibilities |
+| :--- | :--- | :--- |
+| **Amar Yasser** | **Adapter Pattern** (`Adapter.h`) | Storefront UI (`index.html`, `style.css`), Docker containerization (`Dockerfile`, `docker-compose.yml`), and integration packaging |
+| **Abdallah Mohamed** | **Decorator Pattern** (`Decorator.h`) | Dynamic order add-on pricing, cart state management, and storefront checkout logic (`frontend/app.js`, `backend/main.cpp`) |
+| **Abdelrahman Ahmed** | **Strategy Pattern** (`Strategy.h`) | Payment context delegation, REST API routing, and role-based authentication (`backend/main.cpp`) |
+| **Yassin Salah** | **Observer Pattern** (`Observer.h`) | Order status broadcasting, `libcurl` STARTTLS SMTP notifications, and Admin Console (`frontend/admin.html`, `frontend/admin.js`) |
+
+---
+
 ## Third-Party Credits
 - [`yhirose/cpp-httplib`](https://github.com/yhirose/cpp-httplib) (MIT License): Single-header C++ HTTP library
 - [`nlohmann/json`](https://github.com/nlohmann/json) (MIT License): JSON for Modern C++
