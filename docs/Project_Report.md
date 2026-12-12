@@ -6,9 +6,11 @@
 
 | Field | Details |
 |---|---|
-| **Project Title** | Smart E-Commerce & Checkout Engine |
-| **Course** | Object-Oriented Design Patterns |
-| **Submitted To** | Eng. Rahma |
+| **Title** | Smart E-Commerce & Checkout Engine |
+| **Course Name** | SET 412 : Software Design Patterns |
+| **Supervised By** | Dr. Marwa Ahmed & ENG. Rahma Ali |
+| **Faculty & University** | Faculty of Software Engineering and Technology, Egyptian Chinese University (ECU) |
+| **Academic Year** | 2026/2027 |
 | **Repository URL** | https://github.com/aamaryas/smart-ecommerce-patterns |
 | **Implementation Stack** | C++17 (`cpp-httplib`, `nlohmann/json`, `libcurl`), Vanilla HTML5/CSS3/ES6, Docker |
 
@@ -40,22 +42,24 @@ Modern e-commerce checkout pipelines face four recurring software engineering ch
 
 ### Core Features
 
-- **Customer Authentication (`/api/register`, `/api/login`):** In-memory customer account registration and credential validation with session persistence in `localStorage`.
-- **Interactive Storefront (`/`):** Displays a catalog of five hardware peripherals with live cart subtotaling, optional delivery/protection add-ons (`Express Shipping +50.00 EGP`, `Gift Wrap +30.00 EGP`, `Shipping Insurance +25.00 EGP`), four payment methods, and a **My Orders** panel featuring a 3-step fulfillment stepper (`Placed` -> `Shipped` -> `Delivered`).
-- **Role-Based Admin Portal (`/admin.html`):** Executive operations dashboard displaying total orders, total revenue (EGP), delivered order counts, an order management table (`Mark Shipped`, `Mark Delivered`), and a live admin activity log.
+- **Role-Based Customer & Admin Authentication (`/api/register`, `/api/login`):** In-memory account registration and credential validation returning a `role` (`"admin"` for `amxamrxya@gmail.com`, `"customer"` otherwise) with `localStorage` session persistence and automatic role-based routing.
+- **Interactive Storefront (`/`):** Displays the product catalog with live cart subtotaling, optional delivery/protection add-ons (`Express Shipping +50.00 EGP`, `Gift Wrap +30.00 EGP`, `Shipping Insurance +25.00 EGP`), four payment methods, and a **Your Orders** panel featuring a 3-step fulfillment stepper (`Placed` -> `Shipped` -> `Delivered`).
+- **Role-Protected Admin Portal (`/admin.html`):** Executive operations console displaying total orders, gross revenue (EGP), delivered order counts, an order management table (`Mark Shipped`, `Mark Delivered`), a **Catalog Management** panel (Add & Remove products dynamically), and a live operations activity log.
 - **Real TLS SMTP Notifications:** When an order is placed or updated, the backend dispatches a real STARTTLS email (`smtp.gmail.com:587`) to the customer's registered email address via `libcurl` with fail-safe error handling.
-- **Docker Containerization:** Multi-service ready `Dockerfile` (`ubuntu:24.04`, `g++`, `libcurl4-openssl-dev`, `ca-certificates`) and `docker-compose.yml` configured via `.env`.
+- **Docker Containerization:** Containerized `Dockerfile` (`ubuntu:24.04`, `g++`, `libcurl4-openssl-dev`, `ca-certificates`) and `docker-compose.yml` configured via `.env`.
 
 ### REST API Summary
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/api/products` | Returns the 5-item product catalog (`id`, `name`, `price`). |
-| `POST` | `/api/register` | Registers a new customer account (`name`, `email`, `password`). |
-| `POST` | `/api/login` | Authenticates an existing customer (`email`, `password`). |
+| `GET` | `/api/products` | Returns the active product catalog (`id`, `name`, `category`, `price`). |
+| `POST` | `/api/register` | Registers a customer account (`name`, `email`, `password`) and returns user info with `role`. |
+| `POST` | `/api/login` | Authenticates an existing account (`email`, `password`) and returns user info with `role`. |
 | `POST` | `/api/checkout` | Composes order add-ons, executes payment, creates order subject, and dispatches initial `Placed` notifications. |
 | `GET` | `/api/orders?email=...` | Lists orders belonging to the signed-in customer. |
 | `GET` | `/api/admin/orders` | Returns all orders across customers and the full `AdminNotifier` activity log. |
+| `POST` | `/api/admin/products` | Adds a new product (`name`, `category`, `price`) to the in-memory catalog, logs the action, and returns HTTP `201`. |
+| `DELETE` | `/api/admin/products/<id>` | Removes a product by ID from the catalog, logs the removal, and returns HTTP `200` (or `404` if not found). |
 | `POST` | `/api/order/status` | Advances order state (`Placed` -> `Shipped` -> `Delivered`) and triggers all attached observers. |
 
 ---
