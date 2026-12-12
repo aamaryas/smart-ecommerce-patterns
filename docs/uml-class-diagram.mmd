@@ -1,9 +1,7 @@
 classDiagram
     direction TB
 
-    %% ==========================================
-    %% 1. Decorator Pattern (Order Add-Ons)
-    %% ==========================================
+    %% Decorator Pattern (Order Add-Ons)
     class IOrder {
         <<interface>>
         +getDescription() string*
@@ -44,9 +42,7 @@ classDiagram
     OrderDecorator <|-- GiftWrap : extends
     OrderDecorator <|-- Insurance : extends
 
-    %% ==========================================
-    %% 2. Strategy & 3. Adapter Patterns (Payment)
-    %% ==========================================
+    %% Strategy & Adapter Patterns (Payment)
     class CheckoutContext {
         -strategy: unique_ptr~IPaymentStrategy~
         +setStrategy(newStrategy: unique_ptr~IPaymentStrategy~) void
@@ -80,9 +76,7 @@ classDiagram
     IPaymentStrategy <|.. LegacyBankAdapter : implements
     LegacyBankAdapter *--> "1" LegacyBankAPI : adapts
 
-    %% ==========================================
-    %% 4. Observer Pattern (Notifications)
-    %% ==========================================
+    %% Observer Pattern (Notifications)
     class OrderSubject {
         -orderId: string
         -status: string

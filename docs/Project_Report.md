@@ -27,26 +27,26 @@
 
 ## 2. Problem Description
 
-Modern e-commerce checkout pipelines face four recurring software engineering challenges that quickly degrade into rigid, unmaintainable code when implemented procedurally:
+E-commerce checkout pipelines face four recurring structural and behavioral problems when implemented with direct procedural code:
 
-1. **Combinatorial Service Add-Ons:** Customers frequently combine optional fulfillment and protection services (such as Express Shipping, Gift Wrap, and Shipping Insurance) on top of a base order. Modeling every combination via static subclasses causes an exponential class explosion ($2^N$ subclasses for $N$ options).
-2. **Multiple Payment Gateways:** An online storefront must support diverse payment workflows (Credit Card, Vodafone Cash mobile wallet, Cash on Delivery) that share the same checkout trigger (`pay`) while executing different business logic. Hard-coding conditional branches (`if/else` or `switch`) inside the checkout controller violates the Open-Closed Principle.
-3. **Incompatible Legacy Banking APIs:** Enterprise systems often integrate third-party or legacy banking gateways whose method signatures and data representations differ from modern interfaces—for example, requiring integer minor units (cents) and a currency code rather than floating-point totals.
-4. **Tightly Coupled Side Effects on Order Transitions:** Placing an order or advancing its fulfillment state (`Placed` -> `Shipped` -> `Delivered`) must notify multiple independent parties: sending a transactional email to the customer and recording an audit event for operations administrators. Embedding SMTP networking and admin logging directly inside order-state setters creates tight coupling and prevents adding new notification channels cleanly.
+1. **Combinatorial Service Add-Ons:** Customers combine optional fulfillment and protection services (Express Shipping, Gift Wrap, and Shipping Insurance) on top of a base order. Modeling every combination through static inheritance produces $2^N$ subclasses for $N$ options.
+2. **Multiple Payment Gateways:** A storefront must support distinct payment workflows (Credit Card, Vodafone Cash, Cash on Delivery) under a single checkout interface. Hard-coding `if/else` or `switch` branches inside the checkout handler violates the Open-Closed Principle.
+3. **Incompatible Legacy Banking APIs:** Enterprise backends often integrate legacy banking gateways whose method signatures and units differ from current interfaces, such as expecting integer minor units (cents) and a currency code instead of floating-point totals.
+4. **Coupled Side Effects on Order Transitions:** Placing an order or advancing its fulfillment state (`Placed` -> `Shipped` -> `Delivered`) must send a transactional email to the customer and record an audit log entry for administrators. Calling SMTP networking and logging code directly inside order-state setters creates tight coupling between domain state and external I/O.
 
 ---
 
 ## 3. Application Overview
 
-**Smart E-Commerce & Checkout Engine** (branded in the UI as **NovaTech Store**) is a containerized web application that solves these four challenges using Gang of Four (GoF) design patterns in C++17, exposed over a JSON REST API and paired with two zero-dependency web interfaces.
+**Smart E-Commerce & Checkout Engine** (branded in the UI as **NovaTech Store**) is a containerized web application built with four Gang of Four (GoF) design patterns in C++17, exposed over a JSON REST API and paired with two client interfaces.
 
 ### Core Features
 
-- **Role-Based Customer & Admin Authentication (`/api/register`, `/api/login`):** In-memory account registration and credential validation returning a `role` (`"admin"` for `amxamrxya@gmail.com`, `"customer"` otherwise) with `localStorage` session persistence and automatic role-based routing.
-- **Interactive Storefront (`/`):** Displays the product catalog with live cart subtotaling, optional delivery/protection add-ons (`Express Shipping +50.00 EGP`, `Gift Wrap +30.00 EGP`, `Shipping Insurance +25.00 EGP`), four payment methods, and a **Your Orders** panel featuring a 3-step fulfillment stepper (`Placed` -> `Shipped` -> `Delivered`).
-- **Role-Protected Admin Portal (`/admin.html`):** Executive operations console displaying total orders, gross revenue (EGP), delivered order counts, an order management table (`Mark Shipped`, `Mark Delivered`), a **Catalog Management** panel (Add & Remove products dynamically), and a live operations activity log.
-- **Real TLS SMTP Notifications:** When an order is placed or updated, the backend dispatches a real STARTTLS email (`smtp.gmail.com:587`) to the customer's registered email address via `libcurl` with fail-safe error handling.
-- **Docker Containerization:** Containerized `Dockerfile` (`ubuntu:24.04`, `g++`, `libcurl4-openssl-dev`, `ca-certificates`) and `docker-compose.yml` configured via `.env`.
+- **Role-Based Customer & Admin Authentication (`/api/register`, `/api/login`):** In-memory account registration and credential validation returning a `role` (`"admin"` for `amxamrxya@gmail.com`, `"customer"` otherwise) with `localStorage` session persistence and role-based routing.
+- **Interactive Storefront (`/`):** Displays the product catalog with live cart subtotaling, optional delivery and protection add-ons (`Express Shipping +50.00 EGP`, `Gift Wrap +30.00 EGP`, `Shipping Insurance +25.00 EGP`), four payment methods, and a **Your Orders** panel with a 3-step fulfillment stepper (`Placed` -> `Shipped` -> `Delivered`).
+- **Role-Protected Admin Portal (`/admin.html`):** Operations console displaying order counts, gross revenue (EGP), delivered order counts, an order management table (`Mark Shipped`, `Mark Delivered`), a **Catalog Management** panel to add and remove products, and a live operations activity log.
+- **STARTTLS SMTP Notifications:** When an order is placed or updated, the backend dispatches an email (`smtp.gmail.com:587`) to the customer's registered email address via `libcurl` with error logging to `std::cerr`.
+- **Docker Containerization:** Containerized `Dockerfile` (`ubuntu:24.04`, `g++`, `libcurl4-openssl-dev`, `ca-certificates`) and `docker-compose.yml` configured through `.env`.
 
 ### REST API Summary
 
@@ -68,10 +68,10 @@ Modern e-commerce checkout pipelines face four recurring software engineering ch
 
 To achieve **low coupling**, **high cohesion**, and adherence to the **Open-Closed Principle**, the backend implements four GoF design patterns inside `backend/patterns/`:
 
-1. **Decorator Pattern (Structural — `Decorator.h`):** Wraps a core `BaseOrder` dynamically at runtime with one or more concrete decorators (`ExpressShipping`, `GiftWrap`, `Insurance`), accumulating both description text and total cost transparently through the shared `IOrder` interface.
-2. **Strategy Pattern (Behavioral — `Strategy.h`):** Defines a common `IPaymentStrategy` family of payment algorithms (`CreditCardPayment`, `VodafoneCashPayment`, `CashOnDeliveryPayment`) that `CheckoutContext` executes interchangeably at runtime.
-3. **Adapter Pattern (Structural — `Adapter.h`):** Wraps an incompatible `LegacyBankAPI` inside `LegacyBankAdapter`, translating `IPaymentStrategy::pay(double amount)` into `sendWireTransfer(int amountInCents, const std::string& currency)`.
-4. **Observer Pattern (Behavioral — `Observer.h`):** Establishes a one-to-many dependency between `OrderSubject` and concrete `IObserver` subscribers (`CustomerNotifier` for SMTP email delivery and `AdminNotifier` for dashboard audit logs).
+1. **Decorator Pattern (Structural, `Decorator.h`):** Wraps a `BaseOrder` at runtime with concrete decorators (`ExpressShipping`, `GiftWrap`, `Insurance`), accumulating description text and total cost through the shared `IOrder` interface.
+2. **Strategy Pattern (Behavioral, `Strategy.h`):** Defines an `IPaymentStrategy` family of payment algorithms (`CreditCardPayment`, `VodafoneCashPayment`, `CashOnDeliveryPayment`) that `CheckoutContext` executes interchangeably.
+3. **Adapter Pattern (Structural, `Adapter.h`):** Wraps `LegacyBankAPI` inside `LegacyBankAdapter`, translating `IPaymentStrategy::pay(double amount)` into `sendWireTransfer(int amountInCents, const std::string& currency)`.
+4. **Observer Pattern (Behavioral, `Observer.h`):** Connects `OrderSubject` to concrete `IObserver` subscribers (`CustomerNotifier` for SMTP email delivery and `AdminNotifier` for operations audit logs).
 
 ---
 
@@ -79,10 +79,10 @@ To achieve **low coupling**, **high cohesion**, and adherence to the **Open-Clos
 
 | Pattern | Design Problem Addressed | Naive Anti-Pattern Avoided | Pattern Solution in This Project |
 |---|---|---|---|
-| **Decorator** | Dynamically attaching arbitrary combinations of optional services to an order without modifying core order logic. | Subclass explosion (`ExpressGiftOrder`, `ExpressInsuredOrder`, `ExpressGiftInsuredOrder`, ...). | `OrderDecorator` wraps `std::unique_ptr<IOrder>` recursively, adding each selected fee and label cleanly at runtime. |
-| **Strategy** | Supporting multiple interchangeable payment behaviors without coupling checkout logic to concrete implementations. | Monolithic `if/else` payment processing inside `POST /api/checkout` that grows with every new payment provider. | `CheckoutContext` delegates `executePayment(double)` to an injected `IPaymentStrategy` instance. |
-| **Adapter** | Integrating an existing banking API whose signature (`int amountInCents, string currency`) is incompatible with `IPaymentStrategy`. | Rewriting `LegacyBankAPI` (often third-party/immutable) or polluting `CheckoutContext` with special-case unit conversions. | `LegacyBankAdapter` implements `IPaymentStrategy`, converts EGP to cents (`static_cast<int>(amount * 100)`), and delegates to `LegacyBankAPI`. |
-| **Observer** | Broadcasting order status updates (`Placed`, `Shipped`, `Delivered`) to multiple independent channels with zero tight coupling. | Calling SMTP mail functions and admin logging directly inside order state setters. | `OrderSubject::setStatus()` iterates through attached `IObserver` instances (`CustomerNotifier`, `AdminNotifier`) uniformly. |
+| **Decorator** | Attaching arbitrary combinations of optional services to an order without modifying core order classes. | Subclass explosion (`ExpressGiftOrder`, `ExpressInsuredOrder`, `ExpressGiftInsuredOrder`, ...). | `OrderDecorator` wraps `std::unique_ptr<IOrder>` recursively, adding each selected fee and label at runtime. |
+| **Strategy** | Supporting interchangeable payment methods without coupling checkout logic to concrete implementations. | Monolithic `if/else` payment branching inside `POST /api/checkout`. | `CheckoutContext` delegates `executePayment(double)` to an injected `IPaymentStrategy` instance. |
+| **Adapter** | Integrating an existing banking API whose signature (`int amountInCents, string currency`) is incompatible with `IPaymentStrategy`. | Rewriting `LegacyBankAPI` or adding special-case unit conversions inside `CheckoutContext`. | `LegacyBankAdapter` implements `IPaymentStrategy`, converts EGP to cents (`static_cast<int>(amount * 100)`), and calls `LegacyBankAPI`. |
+| **Observer** | Broadcasting order status updates (`Placed`, `Shipped`, `Delivered`) to independent subscribers without tight coupling. | Calling SMTP mail functions and admin logging directly inside order state setters. | `OrderSubject::setStatus()` iterates through attached `IObserver` instances (`CustomerNotifier`, `AdminNotifier`). |
 
 ---
 
@@ -92,7 +92,7 @@ To achieve **low coupling**, **high cohesion**, and adherence to the **Open-Clos
 
 | Class | GoF Role | Responsibility |
 |---|---|---|
-| `IOrder` | Component Interface | Declares `getDescription()` and `getCost()` implemented by both base orders and decorators. |
+| `IOrder` | Component Interface | Declares `getDescription()` and `getCost()` implemented by base orders and decorators. |
 | `BaseOrder` | Concrete Component | Stores the base cart item summary (`description`) and subtotal (`cost`). |
 | `OrderDecorator` | Base Decorator | Holds `std::unique_ptr<IOrder> wrappedOrder` and shares the `IOrder` contract. |
 | `ExpressShipping` | Concrete Decorator | Appends `" + Express Shipping"` and adds `50.0` EGP to `wrappedOrder->getCost()`. |
@@ -121,15 +121,15 @@ To achieve **low coupling**, **high cohesion**, and adherence to the **Open-Clos
 | Class | GoF Role | Responsibility |
 |---|---|---|
 | `IObserver` | Observer Interface | Declares `update(const std::string& orderId, const std::string& status) const`. |
-| `CustomerNotifier` | Concrete Observer | Stores `customerName` and `customerEmail`; sends a real STARTTLS SMTP email via `sendSmtpEmail()` on status updates. |
-| `AdminNotifier` | Concrete Observer | Generates structured audit log messages (`[Admin Log] Order <id> logged with status: <status>`). |
+| `CustomerNotifier` | Concrete Observer | Stores `customerName` and `customerEmail`; sends a STARTTLS SMTP email via `sendSmtpEmail()` on status updates. |
+| `AdminNotifier` | Concrete Observer | Produces structured audit log messages (`[Admin Log] Order <id> logged with status: <status>`). |
 | `OrderSubject` | Subject | Maintains `orderId`, `status`, and `std::vector<std::shared_ptr<IObserver>>`; exposes `attach(...)` and `setStatus(...)`. |
 
 ---
 
 ## 7. UML Class Diagram
 
-The diagram below models all four patterns and their exact C++17 classes, fields, methods, and relationships (`docs/uml-class-diagram.mmd`).
+The diagram below models all four patterns and their C++17 classes, fields, methods, and relationships (`docs/uml-class-diagram.mmd`).
 
 ```mermaid
 classDiagram
@@ -308,7 +308,7 @@ public:
 
 ### 8.3 Observer Pattern & TLS SMTP (`backend/patterns/Observer.h`)
 
-`OrderSubject::setStatus()` updates order state and notifies every subscribed `IObserver`. `CustomerNotifier` invokes `sendSmtpEmail()` using `libcurl` over STARTTLS (`CURLOPT_USE_SSL = CURLUSESSL_ALL`) and logs any network failure safely to `std::cerr`:
+`OrderSubject::setStatus()` updates order state and notifies every subscribed `IObserver`. `CustomerNotifier` invokes `sendSmtpEmail()` using `libcurl` over STARTTLS (`CURLOPT_USE_SSL = CURLUSESSL_ALL`) and logs any network failure to `std::cerr`:
 
 ```cpp
 // [Observer Pattern] Concrete Observer (Customer Email Notifier)
@@ -334,16 +334,14 @@ public:
 
 ### 8.4 Checkout & Status Orchestration (`backend/main.cpp`)
 
-Inside `POST /api/checkout`, the server composes the three behavioral/structural stages in sequence before returning the JSON receipt:
+Inside `POST /api/checkout`, the server composes the decorator chain, executes the chosen payment strategy, and triggers the attached observers before returning the JSON receipt:
 
 ```cpp
-// 1. Decorate base order with selected add-ons
 std::unique_ptr<IOrder> order = std::make_unique<BaseOrder>(desc, baseCost);
 if (addons.value("expressShipping", false)) order = std::make_unique<ExpressShipping>(std::move(order));
 if (addons.value("giftWrap", false))        order = std::make_unique<GiftWrap>(std::move(order));
 if (addons.value("insurance", false))       order = std::make_unique<Insurance>(std::move(order));
 
-// 2. Select payment strategy (or Adapter) and execute payment
 CheckoutContext checkout;
 if (method == "credit_card")        checkout.setStrategy(std::make_unique<CreditCardPayment>());
 else if (method == "vodafone_cash") checkout.setStrategy(std::make_unique<VodafoneCashPayment>());
@@ -351,7 +349,6 @@ else if (method == "cod")           checkout.setStrategy(std::make_unique<CashOn
 else if (method == "legacy_bank")   checkout.setStrategy(std::make_unique<LegacyBankAdapter>());
 std::string paymentResult = checkout.executePayment(order->getCost());
 
-// 3. Attach observers and broadcast initial "Placed" event
 subject = std::make_shared<OrderSubject>(orderId);
 subject->attach(std::make_shared<CustomerNotifier>(customerName, customerEmail));
 subject->attach(std::make_shared<AdminNotifier>());
@@ -398,8 +395,8 @@ sequenceDiagram
     Server-->>Admin: 200 OK Updated Status & Logs
 ```
 
-1. **Checkout Request (`POST /api/checkout`):** The storefront sends the customer's identity, cart items, add-on flags, and selected payment method. `main.cpp` calculates the base subtotal, wraps `BaseOrder` in the requested decorators, executes payment through `CheckoutContext` (which treats `LegacyBankAdapter` identically to native strategies), instantiates `OrderSubject` with `CustomerNotifier` and `AdminNotifier`, and invokes `setStatus("Placed")`.
-2. **Fulfillment Transition (`POST /api/order/status`):** When an administrator clicks **Mark Shipped** or **Mark Delivered** on `/admin.html`, `main.cpp` locates the stored `OrderSubject` by `orderId` and invokes `setStatus(status)`. Both observers react automatically—delivering a real TLS email to the customer and appending an entry to `adminActivityLog`.
+1. **Checkout Request (`POST /api/checkout`):** The storefront sends the customer's identity, cart items, add-on flags, and selected payment method. `main.cpp` calculates the base subtotal, wraps `BaseOrder` in the requested decorators, executes payment through `CheckoutContext` (which treats `LegacyBankAdapter` identically to native strategies), instantiates `OrderSubject` with `CustomerNotifier` and `AdminNotifier`, and calls `setStatus("Placed")`.
+2. **Fulfillment Transition (`POST /api/order/status`):** When an administrator clicks **Mark Shipped** or **Mark Delivered** on `/admin.html`, `main.cpp` locates the stored `OrderSubject` by `orderId` and calls `setStatus(status)`. Both observers run automatically, sending a TLS email to the customer and appending an entry to `adminActivityLog`.
 
 ---
 
@@ -409,12 +406,12 @@ sequenceDiagram
 
 | Quality Attribute | Without Design Patterns | With GoF Patterns Applied |
 |---|---|---|
-| **Flexibility** | Fixed combinations of shipping/wrap/insurance require rewriting order constructors. | Decorators stack in any combination dynamically at runtime. |
-| **Extensibility (OCP)** | Adding a new add-on, payment gateway, or notification channel requires editing core checkout code. | Adding a new decorator (`DiscountDecorator`), strategy (`ApplePayPayment`), or observer (`SlackNotifier`) requires zero changes to `BaseOrder`, `CheckoutContext`, or `OrderSubject`. |
-| **Low Coupling** | Checkout handler directly imports legacy bank math, SMTP networking, and admin log formatting. | `main.cpp` interacts exclusively with abstract interfaces (`IOrder`, `IPaymentStrategy`, `IObserver`). |
-| **High Cohesion** | One monolithic checkout function handles pricing, currency conversion, payment, and emails. | Each header isolates one single-responsibility concern in 15-30 lines per class. |
-| **Reusability** | Payment and notification logic are bound to specific HTTP endpoints. | `Decorator.h`, `Strategy.h`, `Adapter.h`, and `Observer.h` are pure C++17 headers reusable in CLI, desktop, or microservice targets. |
+| **Flexibility** | Fixed combinations of shipping, wrap, and insurance require separate order constructors or flags. | Decorators stack in any combination at runtime. |
+| **Extensibility (OCP)** | Adding a new add-on, payment gateway, or notification channel requires editing core checkout code. | Adding a new decorator (`DiscountDecorator`), strategy (`ApplePayPayment`), or observer (`SlackNotifier`) leaves `BaseOrder`, `CheckoutContext`, and `OrderSubject` unchanged. |
+| **Low Coupling** | Checkout handler directly imports legacy bank math, SMTP networking, and admin log formatting. | `main.cpp` interacts with abstract interfaces (`IOrder`, `IPaymentStrategy`, `IObserver`). |
+| **High Cohesion** | One monolithic checkout function handles pricing, currency conversion, payment, and emails. | Each header isolates one single-responsibility concern in compact, focused classes. |
+| **Reusability** | Payment and notification logic are tied to specific HTTP endpoints. | `Decorator.h`, `Strategy.h`, `Adapter.h`, and `Observer.h` are standalone C++17 headers reusable in CLI, desktop, or service targets. |
 
 ### 10.2 Conclusion
 
-The **Smart E-Commerce & Checkout Engine** demonstrates how combining **Decorator**, **Strategy**, **Adapter**, and **Observer** transforms a multi-concern e-commerce workflow into modular, textbook-clean C++17 components. Each pattern solves a distinct structural or behavioral challenge while keeping classes concise, decoupled, and ready for real-world deployment via Docker and TLS SMTP.
+The **Smart E-Commerce & Checkout Engine** demonstrates how combining **Decorator**, **Strategy**, **Adapter**, and **Observer** organizes an e-commerce checkout pipeline into modular C++17 components. Each pattern addresses a specific structural or behavioral requirement while keeping classes concise, decoupled, and ready for containerized deployment with STARTTLS SMTP email delivery.

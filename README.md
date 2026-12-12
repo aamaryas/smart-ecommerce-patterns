@@ -6,18 +6,18 @@
 ![SMTP/TLS](https://img.shields.io/badge/SMTP-STARTTLS-0F766E?style=flat-square)
 ![GoF Design Patterns](https://img.shields.io/badge/Architecture-GoF%20Patterns-374151?style=flat-square)
 
-A containerized C++17 e-commerce checkout engine and storefront built around four Gang of Four (GoF) design patterns with real-time TLS SMTP notifications.  
-The service exposes a JSON REST API and serves both a customer-facing storefront (`/`) and an operations admin portal (`/admin.html`) on port `8080`.
+C++17 e-commerce checkout engine and web store built around four Gang of Four (GoF) design patterns with STARTTLS SMTP notifications.  
+The server exposes a JSON REST API and serves both the customer storefront (`/`) and the operations console (`/admin.html`) on port `8080`.
 
 ---
 
 ## System Architecture
 
-- **Backend Runtime:** Single-binary C++17 HTTP server powered by `cpp-httplib` and `nlohmann/json`, compiled on `ubuntu:24.04` with `libcurl4-openssl-dev` and `ca-certificates`.
-- **Transactional Email Delivery:** `CustomerNotifier` dispatches order confirmation and shipment status emails over STARTTLS (`CURLOPT_USE_SSL = CURLUSESSL_ALL`) using `libcurl`.
-- **Web Clients:** Zero-dependency Vanilla HTML5/CSS3/ES6 interfaces served directly by the backend:
-  - **Customer Storefront (`/`):** Account registration/sign-in, product catalog, delivery & protection add-ons, payment selection, and order status tracking.
-  - **Admin Portal (`/admin.html`):** Executive revenue metrics, order lifecycle management (`Placed` -> `Shipped` -> `Delivered`), and live audit log feed.
+- **Backend Runtime:** Single-binary C++17 HTTP server using `cpp-httplib` and `nlohmann/json`, compiled on `ubuntu:24.04` with `libcurl4-openssl-dev` and `ca-certificates`.
+- **Transactional Email Delivery:** `CustomerNotifier` sends order confirmation and shipment status emails over STARTTLS (`CURLOPT_USE_SSL = CURLUSESSL_ALL`) via `libcurl`.
+- **Web Clients:** Plain HTML5, CSS3, and ES6 JavaScript served directly by the backend:
+  - **Customer Storefront (`/`):** Account registration and sign-in, product catalog, delivery and protection add-ons, payment selection, and order status tracking.
+  - **Admin Portal (`/admin.html`):** Role-protected operations console with revenue totals, order lifecycle updates (`Placed` -> `Shipped` -> `Delivered`), catalog management (add/remove products), and an activity log feed.
 
 ---
 
@@ -25,10 +25,10 @@ The service exposes a JSON REST API and serves both a customer-facing storefront
 
 | Pattern | Header File | Key Classes | Architectural Role |
 |---|---|---|---|
-| **Decorator** | `backend/patterns/Decorator.h` | `IOrder`, `BaseOrder`, `OrderDecorator`, `ExpressShipping`, `GiftWrap`, `Insurance` | **Open-Closed Principle:** Composes optional shipping and protection add-ons dynamically at runtime without modifying `BaseOrder`. |
-| **Strategy** | `backend/patterns/Strategy.h` | `IPaymentStrategy`, `CreditCardPayment`, `VodafoneCashPayment`, `CashOnDeliveryPayment`, `CheckoutContext` | **Low Coupling:** Decouples checkout execution from concrete payment algorithms so payment providers swap cleanly at runtime. |
-| **Adapter** | `backend/patterns/Adapter.h` | `LegacyBankAPI`, `LegacyBankAdapter` | **Interface Compatibility:** Converts decimal currency totals into integer minor units (cents) and adapts `sendWireTransfer` to `IPaymentStrategy::pay`. |
-| **Observer** | `backend/patterns/Observer.h` | `IObserver`, `CustomerNotifier`, `AdminNotifier`, `OrderSubject` | **High Cohesion:** Separates order state transitions from side effects, broadcasting updates to SMTP email and admin audit subscribers. |
+| **Decorator** | `backend/patterns/Decorator.h` | `IOrder`, `BaseOrder`, `OrderDecorator`, `ExpressShipping`, `GiftWrap`, `Insurance` | **Open-Closed Principle:** Stacks optional shipping and protection add-ons at runtime without editing `BaseOrder`. |
+| **Strategy** | `backend/patterns/Strategy.h` | `IPaymentStrategy`, `CreditCardPayment`, `VodafoneCashPayment`, `CashOnDeliveryPayment`, `CheckoutContext` | **Low Coupling:** Separates checkout execution from concrete payment algorithms so payment methods swap at runtime. |
+| **Adapter** | `backend/patterns/Adapter.h` | `LegacyBankAPI`, `LegacyBankAdapter` | **Interface Compatibility:** Converts decimal currency amounts into integer cents and adapts `sendWireTransfer` to `IPaymentStrategy::pay`. |
+| **Observer** | `backend/patterns/Observer.h` | `IObserver`, `CustomerNotifier`, `AdminNotifier`, `OrderSubject` | **High Cohesion:** Decouples order state changes from side effects, notifying SMTP email and admin log subscribers. |
 
 ```mermaid
 classDiagram
@@ -126,12 +126,14 @@ classDiagram
 
 | Method | Route | Request Body / Query | Response |
 |---|---|---|---|
-| `GET` | `/api/products` | — | JSON array of catalog items (`id`, `name`, `price`) |
-| `POST` | `/api/register` | `{ name, email, password }` | Registered user summary (`name`, `email`) |
-| `POST` | `/api/login` | `{ email, password }` | Authenticated user summary (`name`, `email`) |
+| `GET` | `/api/products` | None | JSON array of catalog items (`id`, `name`, `category`, `price`) |
+| `POST` | `/api/register` | `{ name, email, password }` | Registered user summary (`name`, `email`, `role`) |
+| `POST` | `/api/login` | `{ email, password }` | Authenticated user summary (`name`, `email`, `role`) |
 | `POST` | `/api/checkout` | `{ customerName, customerEmail, items, addons, paymentMethod }` | Receipt (`orderId`, `description`, `totalCost`, `paymentResult`, `status`, `notifications`) |
 | `GET` | `/api/orders` | `?email=<customerEmail>` | Array of orders placed by the specified customer |
-| `GET` | `/api/admin/orders` | — | `{ orders: [...], adminLog: [...] }` across all customers |
+| `GET` | `/api/admin/orders` | None | `{ orders: [...], adminLog: [...] }` across all customers |
+| `POST` | `/api/admin/products` | `{ name, category, price }` | Created product (`id`, `name`, `category`, `price`) with HTTP `201` |
+| `DELETE` | `/api/admin/products/<id>` | Path parameter `id` | `{ deleted: true, id }` (or HTTP `404` if not found) |
 | `POST` | `/api/order/status` | `{ orderId, status }` | Updated `{ orderId, status, notifications }` triggering customer SMTP + admin log |
 
 ---
@@ -146,21 +148,23 @@ classDiagram
 │   │   └── json.hpp           # Single-header JSON library
 │   ├── patterns/
 │   │   ├── Decorator.h        # Order add-on decorators
-│   │   ├── Strategy.h         # Payment strategies & context
+│   │   ├── Strategy.h         # Payment strategies and context
 │   │   ├── Adapter.h          # Legacy bank gateway adapter
-│   │   └── Observer.h         # Order subject, SMTP notifier & admin logger
-│   └── main.cpp               # REST API server & in-memory store
+│   │   └── Observer.h         # Order subject, SMTP notifier, and admin logger
+│   └── main.cpp               # REST API server and in-memory store
+├── docs/
+│   ├── Project_Report.md      # Full course project report
+│   └── uml-class-diagram.mmd  # Mermaid UML class diagram
 ├── frontend/
 │   ├── index.html             # Customer storefront
 │   ├── app.js                 # Storefront client logic
-│   ├── admin.html             # Operations admin portal
-│   ├── admin.js               # Admin dashboard logic
-│   └── style.css              # Shared minimalist stylesheet
+│   ├── admin.html             # Operations console
+│   ├── admin.js               # Admin console logic
+│   └── style.css              # Shared stylesheet
 ├── .dockerignore
-├── .env.example               # SMTP configuration template
+├── .env.example               # Sample SMTP environment configuration
 ├── Dockerfile
-├── docker-compose.yml
-└── SPEC.md
+└── docker-compose.yml
 ```
 
 ---
@@ -189,7 +193,7 @@ docker compose up --build -d
 
 Once running, access the application at:
 - **Customer Storefront:** `http://<host>:8080/`
-- **Admin Portal:** `http://<host>:8080/admin.html`
+- **Operations Console:** `http://<host>:8080/admin.html`
 
 To stop the service:
 ```bash
@@ -199,6 +203,6 @@ docker compose down
 ---
 
 ## Third-Party Credits
-- [`yhirose/cpp-httplib`](https://github.com/yhirose/cpp-httplib) (MIT License) — Single-header C++ HTTP library
-- [`nlohmann/json`](https://github.com/nlohmann/json) (MIT License) — JSON for Modern C++
-- [`curl / libcurl`](https://curl.se/libcurl/) (curl License) — SMTP over STARTTLS client transport
+- [`yhirose/cpp-httplib`](https://github.com/yhirose/cpp-httplib) (MIT License): Single-header C++ HTTP library
+- [`nlohmann/json`](https://github.com/nlohmann/json) (MIT License): JSON for Modern C++
+- [`curl / libcurl`](https://curl.se/libcurl/) (curl License): SMTP over STARTTLS client transport

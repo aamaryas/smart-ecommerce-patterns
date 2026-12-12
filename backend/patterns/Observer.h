@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-// Helper to send a fail-safe SMTP email via libcurl (TLS/STARTTLS)
+// Send SMTP email over STARTTLS using libcurl
 inline bool sendSmtpEmail(const std::string& toEmail, const std::string& toName,
                           const std::string& subject, const std::string& body) {
     if (toEmail.empty()) return false;

@@ -276,7 +276,6 @@ async function loadMyOrders() {
         const data = await res.json();
         renderOrders(data);
     } catch {
-        // Ignore transient network errors on refresh
     }
 }
 
