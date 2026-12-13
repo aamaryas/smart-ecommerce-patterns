@@ -22,46 +22,47 @@
 #include <string>
 #include <vector>
 
+using namespace std;
 using json = nlohmann::json;
 
-inline std::string toLower(std::string s) {
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::tolower(c); });
+inline string toLower(string s) {
+    transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return tolower(c); });
     return s;
 }
 
-inline bool isAdminEmail(const std::string& email) {
+inline bool isAdminEmail(const string& email) {
     return toLower(email) == "amxamrxya@gmail.com";
 }
 
 struct Product {
     int id;
-    std::string name;
-    std::string category;
+    string name;
+    string category;
     double price;
 };
 
 struct User {
-    std::string name;
-    std::string email;
-    std::string password;
-    std::string role;
+    string name;
+    string email;
+    string password;
+    string role;
 };
 
 struct OrderRecord {
-    std::string orderId;
-    std::string customerName;
-    std::string customerEmail;
-    std::string description;
+    string orderId;
+    string customerName;
+    string customerEmail;
+    string description;
     double totalCost;
-    std::string paymentMethod;
-    std::string paymentResult;
-    std::shared_ptr<OrderSubject> subject;
+    string paymentMethod;
+    string paymentResult;
+    shared_ptr<OrderSubject> subject;
 };
 
 int main() {
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
-    std::vector<Product> catalog = {
+    vector<Product> catalog = {
         {1, "Mechanical Keyboard", "Peripherals", 1850.0},
         {2, "Wireless Ergonomic Mouse", "Peripherals", 950.0},
         {3, "USB-C Multiport Hub", "Accessories", 650.0},
@@ -69,15 +70,15 @@ int main() {
         {5, "Noise-Canceling Headset", "Audio", 2400.0}
     };
 
-    std::map<std::string, User> users;
+    map<string, User> users;
     users["amxamrxya@gmail.com"] = {"Store Admin", "amxamrxya@gmail.com", "admin123", "admin"};
-    std::map<std::string, OrderRecord> orders;
-    std::vector<std::string> adminActivityLog;
-    std::mutex storeMutex;
+    map<string, OrderRecord> orders;
+    vector<string> adminActivityLog;
+    mutex storeMutex;
     int orderCounter = 1000;
 
     httplib::Server svr;
-    std::string staticDir = std::filesystem::exists("frontend") ? "frontend" : "../frontend";
+    string staticDir = filesystem::exists("frontend") ? "frontend" : "../frontend";
     svr.set_mount_point("/", staticDir);
 
     svr.Post("/api/register", [&](const httplib::Request& req, httplib::Response& res) {
@@ -87,16 +88,16 @@ int main() {
             res.set_content(R"({"error":"Invalid JSON payload"})", "application/json");
             return;
         }
-        std::string name = body.value("name", "");
-        std::string normEmail = toLower(body.value("email", ""));
-        std::string password = body.value("password", "");
+        string name = body.value("name", "");
+        string normEmail = toLower(body.value("email", ""));
+        string password = body.value("password", "");
         if (name.empty() || normEmail.empty() || password.empty()) {
             res.status = 400;
             res.set_content(R"({"error":"Name, email, and password are required"})", "application/json");
             return;
         }
-        std::string role = isAdminEmail(normEmail) ? "admin" : "customer";
-        std::lock_guard<std::mutex> lock(storeMutex);
+        string role = isAdminEmail(normEmail) ? "admin" : "customer";
+        lock_guard<mutex> lock(storeMutex);
         if (users.count(normEmail) && !isAdminEmail(normEmail)) {
             res.status = 409;
             res.set_content(R"({"error":"An account with this email already exists"})", "application/json");
@@ -114,9 +115,9 @@ int main() {
             res.set_content(R"({"error":"Invalid JSON payload"})", "application/json");
             return;
         }
-        std::string normEmail = toLower(body.value("email", ""));
-        std::string password = body.value("password", "");
-        std::lock_guard<std::mutex> lock(storeMutex);
+        string normEmail = toLower(body.value("email", ""));
+        string password = body.value("password", "");
+        lock_guard<mutex> lock(storeMutex);
         auto it = users.find(normEmail);
         if (it == users.end() || it->second.password != password) {
             res.status = 401;
@@ -128,7 +129,7 @@ int main() {
     });
 
     svr.Get("/api/products", [&](const httplib::Request&, httplib::Response& res) {
-        std::lock_guard<std::mutex> lock(storeMutex);
+        lock_guard<mutex> lock(storeMutex);
         json list = json::array();
         for (const auto& p : catalog) {
             list.push_back({{"id", p.id}, {"name", p.name}, {"category", p.category}, {"price", p.price}});
@@ -144,8 +145,8 @@ int main() {
             return;
         }
 
-        std::string customerName = body.value("customerName", "");
-        std::string customerEmail = body.value("customerEmail", "");
+        string customerName = body.value("customerName", "");
+        string customerEmail = body.value("customerEmail", "");
         if (customerName.empty() || customerEmail.empty()) {
             res.status = 400;
             res.set_content(R"({"error":"Please sign in or register before placing an order"})", "application/json");
@@ -159,9 +160,9 @@ int main() {
         }
 
         double baseCost = 0.0;
-        std::string desc;
+        string desc;
         {
-            std::lock_guard<std::mutex> lock(storeMutex);
+            lock_guard<mutex> lock(storeMutex);
             for (const auto& item : body["items"]) {
                 int id = item.value("id", 0);
                 int qty = item.value("quantity", 1);
@@ -170,7 +171,7 @@ int main() {
                     if (p.id == id) {
                         baseCost += p.price * qty;
                         if (!desc.empty()) desc += ", ";
-                        desc += p.name + " (x" + std::to_string(qty) + ")";
+                        desc += p.name + " (x" + to_string(qty) + ")";
                         break;
                     }
                 }
@@ -182,42 +183,42 @@ int main() {
             return;
         }
 
-        std::unique_ptr<IOrder> order = std::make_unique<BaseOrder>(desc, baseCost);
+        unique_ptr<IOrder> order = make_unique<BaseOrder>(desc, baseCost);
         json addons = body.value("addons", json::object());
-        if (addons.value("expressShipping", false)) order = std::make_unique<ExpressShipping>(std::move(order));
-        if (addons.value("giftWrap", false)) order = std::make_unique<GiftWrap>(std::move(order));
-        if (addons.value("insurance", false)) order = std::make_unique<Insurance>(std::move(order));
+        if (addons.value("expressShipping", false)) order = make_unique<ExpressShipping>(move(order));
+        if (addons.value("giftWrap", false)) order = make_unique<GiftWrap>(move(order));
+        if (addons.value("insurance", false)) order = make_unique<Insurance>(move(order));
 
         double totalCost = order->getCost();
-        std::string finalDesc = order->getDescription();
+        string finalDesc = order->getDescription();
 
-        std::string method = body.value("paymentMethod", "credit_card");
+        string method = body.value("paymentMethod", "credit_card");
         CheckoutContext checkout;
-        if (method == "credit_card") checkout.setStrategy(std::make_unique<CreditCardPayment>());
-        else if (method == "vodafone_cash") checkout.setStrategy(std::make_unique<VodafoneCashPayment>());
-        else if (method == "cod") checkout.setStrategy(std::make_unique<CashOnDeliveryPayment>());
-        else if (method == "legacy_bank") checkout.setStrategy(std::make_unique<LegacyBankAdapter>());
+        if (method == "credit_card") checkout.setStrategy(make_unique<CreditCardPayment>());
+        else if (method == "vodafone_cash") checkout.setStrategy(make_unique<VodafoneCashPayment>());
+        else if (method == "cod") checkout.setStrategy(make_unique<CashOnDeliveryPayment>());
+        else if (method == "legacy_bank") checkout.setStrategy(make_unique<LegacyBankAdapter>());
         else {
             res.status = 400;
             res.set_content(R"({"error":"Unsupported payment method"})", "application/json");
             return;
         }
-        std::string paymentResult = checkout.executePayment(totalCost);
+        string paymentResult = checkout.executePayment(totalCost);
 
-        std::string orderId;
-        std::shared_ptr<OrderSubject> subject;
+        string orderId;
+        shared_ptr<OrderSubject> subject;
         {
-            std::lock_guard<std::mutex> lock(storeMutex);
-            orderId = "ORD-" + std::to_string(++orderCounter);
-            subject = std::make_shared<OrderSubject>(orderId);
-            subject->attach(std::make_shared<CustomerNotifier>(customerName, customerEmail));
-            subject->attach(std::make_shared<AdminNotifier>());
+            lock_guard<mutex> lock(storeMutex);
+            orderId = "ORD-" + to_string(++orderCounter);
+            subject = make_shared<OrderSubject>(orderId);
+            subject->attach(make_shared<CustomerNotifier>(customerName, customerEmail));
+            subject->attach(make_shared<AdminNotifier>());
             orders[orderId] = {orderId, customerName, customerEmail, finalDesc, totalCost, method, paymentResult, subject};
         }
 
-        std::vector<std::string> notifications = subject->setStatus("Placed");
+        vector<string> notifications = subject->setStatus("Placed");
         {
-            std::lock_guard<std::mutex> lock(storeMutex);
+            lock_guard<mutex> lock(storeMutex);
             if (notifications.size() > 1) adminActivityLog.push_back(notifications[1]);
         }
 
@@ -236,8 +237,8 @@ int main() {
     });
 
     svr.Get("/api/orders", [&](const httplib::Request& req, httplib::Response& res) {
-        std::string email = req.get_param_value("email");
-        std::lock_guard<std::mutex> lock(storeMutex);
+        string email = req.get_param_value("email");
+        lock_guard<mutex> lock(storeMutex);
         json list = json::array();
         for (const auto& [id, rec] : orders) {
             if (!email.empty() && rec.customerEmail != email) continue;
@@ -256,7 +257,7 @@ int main() {
     });
 
     svr.Get("/api/admin/orders", [&](const httplib::Request&, httplib::Response& res) {
-        std::lock_guard<std::mutex> lock(storeMutex);
+        lock_guard<mutex> lock(storeMutex);
         json list = json::array();
         for (const auto& [id, rec] : orders) {
             list.push_back({
@@ -284,8 +285,8 @@ int main() {
             res.set_content(R"({"error":"Invalid JSON payload"})", "application/json");
             return;
         }
-        std::string name = body.value("name", "");
-        std::string category = body.value("category", "General");
+        string name = body.value("name", "");
+        string category = body.value("category", "General");
         if (category.empty()) category = "General";
         double price = 0.0;
         if (body.contains("price") && body["price"].is_number()) {
@@ -299,13 +300,13 @@ int main() {
 
         Product created;
         {
-            std::lock_guard<std::mutex> lock(storeMutex);
+            lock_guard<mutex> lock(storeMutex);
             int nextId = catalog.empty() ? 1 : catalog.back().id + 1;
             created = {nextId, name, category, price};
             catalog.push_back(created);
 
-            std::ostringstream oss;
-            oss << std::fixed << std::setprecision(2)
+            ostringstream oss;
+            oss << fixed << setprecision(2)
                 << "[Admin Log] Added product: " << created.name << " (" << created.price << " EGP)";
             adminActivityLog.push_back(oss.str());
         }
@@ -323,7 +324,7 @@ int main() {
     svr.Delete(R"(/api/admin/products/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
         int targetId = 0;
         try {
-            targetId = std::stoi(req.matches[1]);
+            targetId = stoi(req.matches[1]);
         } catch (...) {
             res.status = 400;
             res.set_content(R"({"error":"Invalid product ID"})", "application/json");
@@ -331,14 +332,14 @@ int main() {
         }
 
         bool found = false;
-        std::string removedName;
+        string removedName;
         {
-            std::lock_guard<std::mutex> lock(storeMutex);
+            lock_guard<mutex> lock(storeMutex);
             for (auto it = catalog.begin(); it != catalog.end(); ++it) {
                 if (it->id == targetId) {
                     removedName = it->name;
                     catalog.erase(it);
-                    adminActivityLog.push_back("[Admin Log] Removed product: " + removedName + " (ID: " + std::to_string(targetId) + ")");
+                    adminActivityLog.push_back("[Admin Log] Removed product: " + removedName + " (ID: " + to_string(targetId) + ")");
                     found = true;
                     break;
                 }
@@ -365,12 +366,12 @@ int main() {
             res.set_content(R"({"error":"Invalid JSON payload"})", "application/json");
             return;
         }
-        std::string orderId = body.value("orderId", "");
-        std::string status = body.value("status", "");
+        string orderId = body.value("orderId", "");
+        string status = body.value("status", "");
 
-        std::shared_ptr<OrderSubject> subject;
+        shared_ptr<OrderSubject> subject;
         {
-            std::lock_guard<std::mutex> lock(storeMutex);
+            lock_guard<mutex> lock(storeMutex);
             auto it = orders.find(orderId);
             if (it == orders.end()) {
                 res.status = 404;
@@ -380,9 +381,9 @@ int main() {
             subject = it->second.subject;
         }
 
-        std::vector<std::string> notifications = subject->setStatus(status);
+        vector<string> notifications = subject->setStatus(status);
         {
-            std::lock_guard<std::mutex> lock(storeMutex);
+            lock_guard<mutex> lock(storeMutex);
             if (notifications.size() > 1) adminActivityLog.push_back(notifications[1]);
         }
 
@@ -394,7 +395,7 @@ int main() {
         res.set_content(response.dump(), "application/json");
     });
 
-    std::cout << "NovaTech Store server running at http://localhost:8080\n";
+    cout << "NovaTech Store server running at http://localhost:8080\n";
     svr.listen("0.0.0.0", 8080);
     curl_global_cleanup();
     return 0;

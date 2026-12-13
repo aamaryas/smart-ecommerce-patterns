@@ -3,11 +3,13 @@
 #include <sstream>
 #include <string>
 
+using namespace std;
+
 // [Adapter Pattern] Adaptee (Incompatible Legacy Banking API)
 class LegacyBankAPI {
 public:
-    std::string sendWireTransfer(int amountInCents, const std::string& currency) const {
-        std::ostringstream out;
+    string sendWireTransfer(int amountInCents, const string& currency) const {
+        ostringstream out;
         out << "[LegacyBankAPI] Wire transfer executed: "
             << amountInCents << " cents (" << currency << ").";
         return out.str();
@@ -20,7 +22,7 @@ private:
     LegacyBankAPI legacyBank;
 
 public:
-    std::string pay(double amount) const override {
+    string pay(double amount) const override {
         int cents = static_cast<int>(amount * 100);
         return legacyBank.sendWireTransfer(cents, "EGP");
     }

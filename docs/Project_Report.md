@@ -243,26 +243,26 @@ classDiagram
 
 ### 8.1 Decorator Pattern (`backend/patterns/Decorator.h`)
 
-`BaseOrder` holds the initial cart summary and subtotal. Each decorator wraps `std::unique_ptr<IOrder>` via move semantics, delegating to `wrappedOrder` and adding its own service label and fee:
+`BaseOrder` holds the initial cart summary and subtotal. Each decorator wraps `unique_ptr<IOrder>` via move semantics, delegating to `wrappedOrder` and adding its own service label and fee:
 
 ```cpp
 // [Decorator Pattern] Base Decorator
 class OrderDecorator : public IOrder {
 protected:
-    std::unique_ptr<IOrder> wrappedOrder;
+    unique_ptr<IOrder> wrappedOrder;
 
 public:
-    explicit OrderDecorator(std::unique_ptr<IOrder> order)
-        : wrappedOrder(std::move(order)) {}
+    explicit OrderDecorator(unique_ptr<IOrder> order)
+        : wrappedOrder(move(order)) {}
 };
 
 // [Decorator Pattern] Concrete Decorator (Express Shipping)
 class ExpressShipping : public OrderDecorator {
 public:
-    explicit ExpressShipping(std::unique_ptr<IOrder> order)
-        : OrderDecorator(std::move(order)) {}
+    explicit ExpressShipping(unique_ptr<IOrder> order)
+        : OrderDecorator(move(order)) {}
 
-    std::string getDescription() const override {
+    string getDescription() const override {
         return wrappedOrder->getDescription() + " + Express Shipping";
     }
 
@@ -280,14 +280,14 @@ public:
 // [Strategy Pattern] Context
 class CheckoutContext {
 private:
-    std::unique_ptr<IPaymentStrategy> strategy;
+    unique_ptr<IPaymentStrategy> strategy;
 
 public:
-    void setStrategy(std::unique_ptr<IPaymentStrategy> newStrategy) {
-        strategy = std::move(newStrategy);
+    void setStrategy(unique_ptr<IPaymentStrategy> newStrategy) {
+        strategy = move(newStrategy);
     }
 
-    std::string executePayment(double amount) const {
+    string executePayment(double amount) const {
         if (!strategy) return "No payment strategy selected.";
         return strategy->pay(amount);
     }
@@ -299,7 +299,7 @@ private:
     LegacyBankAPI legacyBank;
 
 public:
-    std::string pay(double amount) const override {
+    string pay(double amount) const override {
         int cents = static_cast<int>(amount * 100);
         return legacyBank.sendWireTransfer(cents, "EGP");
     }
@@ -308,25 +308,25 @@ public:
 
 ### 8.3 Observer Pattern & TLS SMTP (`backend/patterns/Observer.h`)
 
-`OrderSubject::setStatus()` updates order state and notifies every subscribed `IObserver`. `CustomerNotifier` invokes `sendSmtpEmail()` using `libcurl` over STARTTLS (`CURLOPT_USE_SSL = CURLUSESSL_ALL`) and logs any network failure to `std::cerr`:
+`OrderSubject::setStatus()` updates order state and notifies every subscribed `IObserver`. `CustomerNotifier` invokes `sendSmtpEmail()` using `libcurl` over STARTTLS (`CURLOPT_USE_SSL = CURLUSESSL_ALL`) and logs any network failure to `cerr`:
 
 ```cpp
 // [Observer Pattern] Concrete Observer (Customer Email Notifier)
 class CustomerNotifier : public IObserver {
 private:
-    std::string customerName;
-    std::string customerEmail;
+    string customerName;
+    string customerEmail;
 
 public:
-    CustomerNotifier(std::string name, std::string email)
-        : customerName(std::move(name)), customerEmail(std::move(email)) {}
+    CustomerNotifier(string name, string email)
+        : customerName(move(name)), customerEmail(move(email)) {}
 
-    std::string update(const std::string& orderId, const std::string& status) const override {
-        std::string subject = "NovaTech Order " + orderId + " - " + status;
-        std::string body = "Hello " + customerName + ",\n\nYour order " + orderId +
-                           " status is now: " + status + ".\n\nThank you for shopping at NovaTech Store.";
+    string update(const string& orderId, const string& status) const override {
+        string subject = "NovaTech Order " + orderId + " - " + status;
+        string body = "Hello " + customerName + ",\n\nYour order " + orderId +
+                      " status is now: " + status + ".\n\nThank you for shopping at NovaTech Store.";
         bool sent = sendSmtpEmail(customerEmail, customerName, subject, body);
-        return std::string(sent ? "[Email Sent to " : "[Email Failed for ") +
+        return string(sent ? "[Email Sent to " : "[Email Failed for ") +
                customerEmail + "] Order " + orderId + " status: " + status;
     }
 };
@@ -337,22 +337,22 @@ public:
 Inside `POST /api/checkout`, the server composes the decorator chain, executes the chosen payment strategy, and triggers the attached observers before returning the JSON receipt:
 
 ```cpp
-std::unique_ptr<IOrder> order = std::make_unique<BaseOrder>(desc, baseCost);
-if (addons.value("expressShipping", false)) order = std::make_unique<ExpressShipping>(std::move(order));
-if (addons.value("giftWrap", false))        order = std::make_unique<GiftWrap>(std::move(order));
-if (addons.value("insurance", false))       order = std::make_unique<Insurance>(std::move(order));
+unique_ptr<IOrder> order = make_unique<BaseOrder>(desc, baseCost);
+if (addons.value("expressShipping", false)) order = make_unique<ExpressShipping>(move(order));
+if (addons.value("giftWrap", false))        order = make_unique<GiftWrap>(move(order));
+if (addons.value("insurance", false))       order = make_unique<Insurance>(move(order));
 
 CheckoutContext checkout;
-if (method == "credit_card")        checkout.setStrategy(std::make_unique<CreditCardPayment>());
-else if (method == "vodafone_cash") checkout.setStrategy(std::make_unique<VodafoneCashPayment>());
-else if (method == "cod")           checkout.setStrategy(std::make_unique<CashOnDeliveryPayment>());
-else if (method == "legacy_bank")   checkout.setStrategy(std::make_unique<LegacyBankAdapter>());
-std::string paymentResult = checkout.executePayment(order->getCost());
+if (method == "credit_card")        checkout.setStrategy(make_unique<CreditCardPayment>());
+else if (method == "vodafone_cash") checkout.setStrategy(make_unique<VodafoneCashPayment>());
+else if (method == "cod")           checkout.setStrategy(make_unique<CashOnDeliveryPayment>());
+else if (method == "legacy_bank")   checkout.setStrategy(make_unique<LegacyBankAdapter>());
+string paymentResult = checkout.executePayment(order->getCost());
 
-subject = std::make_shared<OrderSubject>(orderId);
-subject->attach(std::make_shared<CustomerNotifier>(customerName, customerEmail));
-subject->attach(std::make_shared<AdminNotifier>());
-std::vector<std::string> notifications = subject->setStatus("Placed");
+subject = make_shared<OrderSubject>(orderId);
+subject->attach(make_shared<CustomerNotifier>(customerName, customerEmail));
+subject->attach(make_shared<AdminNotifier>());
+vector<string> notifications = subject->setStatus("Placed");
 ```
 
 ---
